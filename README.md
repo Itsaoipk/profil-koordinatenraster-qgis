@@ -6,7 +6,7 @@
 
 | Pfad | Beschreibung |
 |------|--------------|
-| `v3/` | Aktuelle Entwicklung: `ProfilKoordinatensystem_V3_11_DEV.py` (Konsolen-Skript) |
+| `v3/` | Aktuelle Entwicklung: `ProfilKoordinatensystem_V3_18_DEV.py` (Konsolen-Skript, Klassenstruktur) |
 
 ## Voraussetzungen
 
@@ -55,5 +55,6 @@
 - **V3.11 (DEV)** – Ausgangsversion in diesem Repo: feste Styling-Werte, Kreuzraster-Wahl 0,5/1 m, OverPoint-Labeling aller Beschriftungen
 - **V3.12 (DEV)** – Robuste Sub-Tick-Logik (Modulo-Berechnung ersetzt, keine Kollisionen mit Haupt-Ticks mehr), skalierbare Offsets/Ticks/Kreuze für große Profile, Umlaute in Beschriftungen korrigiert („Höhe [mNHN]"), Versionsbezeichnung vereinheitlicht
 - **V3.13 (DEV)** – Eingabedialog „Raster-Abstände“: alle vier Werte in einem Dialog mit Spin-Feldern (0,1-m-Schritte, Pfeiltasten), neue Standardwerte (X: 1,0/0,5 m, Y: 0,5/0,1 m), Plausibilitätsprüfung Sub-Tick < Hauptabstand
+- **V3.18 (DEV)** – Struktur-Umbau in vier Klassen (`RasterParameterDialog`, `ProfilAusdehnung`, `RasterZeichner`, `ProfilKoordinatensystem`) – Verhalten identisch zu V3.17, Codebasis für künftiges QGIS-Plugin; Y-Startwert-Logik gegen Original verifiziert
 - **V3.16 (DEV)** – Label-Versätze korrigiert (X: x=0/y=+2 mm, Y: x=-2/y=0 mm, Y-Achsentitel y=-3,5 mm bei 1:20) und auf Karteneinheit umgestellt: Schriftgröße und Versatz skalieren jetzt beim Maßstabswechsel proportional mit (Referenz 1:20; bei 1:10 wirkt alles halb so groß, bei 1:50 doppelt so groß auf dem Papier – verhältnistreu wie eine Zeichnung)
 - **V3.14 (DEV)** – Schriftgrößen auf Millimeter-Papier umgestellt (2,5 mm Koordinaten / 3,5 mm fett Achsentitel nach DIN 6776/ISO 3098-Konvention, skalierungsunabhängig für 1:20-Layout); X-Beschriftung „Abstand vom Punkt“ zentriert unter dem Tick (Quadrant unten, 0,5 mm Abstand); Y-Beschriftung Quadrant links der Achse (nicht mehr auf der Skala liegend)
