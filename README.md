@@ -1,1 +1,53 @@
 # profil-koordinatenraster-qgis
+
+**ProfilKoordinatensystem** – zeichnet automatisch ein Koordinatenraster (Achsen, Ticks, Sub-Ticks, Kreuzraster, Beschriftungen) über alle Rasterlayer im QGIS-Projekt. Entwickelt für Längsprofile aus PhoToPlan/AutoCAD-Importen, aber für jedes Profil mit Rastergrundlage nutzbar.
+
+## Inhalt
+
+| Pfad | Beschreibung |
+|------|--------------|
+| `v3/` | Aktuelle Entwicklung: `ProfilKoordinatensystem_V3_11_DEV.py` (Konsolen-Skript) |
+
+## Voraussetzungen
+
+- QGIS 3.x (Desktop)
+- Mindestens ein Rasterlayer im Projekt (das Skript nutzt die Gesamtausdehnung aller Rasterlayer)
+- Gültiges Projekt-CRS (wird für alle erzeugten Layer übernommen)
+
+## Bedienung (QGIS)
+
+1. Orthobild/Profilraster laden (z. B. mit dem PhoToPlan Ortho-Import) – das Projekt-CRS muss gesetzt sein
+2. QGIS-Python-Konsole öffnen (**Erweiterungen → Python-Konsole**), Editor öffnen, Skript laden und ausführen
+3. Abfragen nacheinander ausfüllen:
+   - **Raster X [m]** – Abstand der Haupt-Ticks auf der X-Achse (Standard 0,5 m)
+   - **Sub-Tick-Intervall X [m]** – Standard: Raster/10
+   - **Raster Y [m]** – Abstand der Haupt-Ticks auf der Y-Achse (Standard 0,5 m)
+   - **Sub-Tick-Intervall Y [m]** – Standard: Raster/10
+   - **Kreuzraster** – 0,5 × 0,5 m oder 1 × 1 m (Kreuzgröße bleibt fest 0,015 m)
+4. Ergebnis: Layergruppe **„Koordinatenraster Profil"** mit 7 Layern:
+   - Achsen (X/Y, schwarz, 0,1 mm)
+   - Ticks und Sub-Ticks (schwarz, 0,1 mm)
+   - Kreuze (grau, Raster 0,5/1 m wählbar)
+   - X-Beschriftung (12 pt)
+   - Y-Beschriftung (12 pt)
+   - X-Achsenbeschriftung „Meter" (14 pt, fett)
+   - Y-Achsenbeschriftung „Höhe [mNHN]" (14 pt, fett, zweizeilig)
+
+## Feste Styling-Werte
+
+| Element | Wert |
+|---|---|
+| Achsen, Ticks, Sub-Ticks | Schwarz, 0,1 mm Linienbreite |
+| Koordinatenbeschriftung | Arial 12 pt |
+| Achsenbeschriftung | Arial 14 pt, fett |
+| Kreuzgröße | 0,015 m (unveränderlich) |
+| Rand-Offsets | 0,35 m links/unten (Platz für Achsen) |
+
+## Entwicklung
+
+- Änderungswünsche/Fehler hier im Chat beschreiben → als Branch + Pull Request umsetzen → mergen → ZIP herunterladen
+- Später geplant: Umbau in ein QGIS-Plugin mit Menüeintrag (analog zum PhoToPlan Profil-Ortho-Import)
+
+## Versionshistorie
+
+- **V3.11 (DEV)** – Ausgangsversion in diesem Repo: feste Styling-Werte, Kreuzraster-Wahl 0,5/1 m, OverPoint-Labeling aller Beschriftungen
