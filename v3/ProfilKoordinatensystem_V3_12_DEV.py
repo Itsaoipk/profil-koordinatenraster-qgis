@@ -49,7 +49,7 @@ KREUZ_GROESSE = 0.015
 projekt_crs = QgsProject.instance().crs()
 crs_authid = projekt_crs.authid()
 if not crs_authid:
-    raise ValueError("Projekt-CRS hat keine gueltige Auth-ID.")
+    raise ValueError("Projekt-CRS hat keine gültige Auth-ID.")
 
 rasters = []
 for lyr in QgsProject.instance().mapLayers().values():
@@ -71,9 +71,26 @@ for r in rasters:
     rymin = min(rymin, ext.yMinimum())
     rymax = max(rymax, ext.yMaximum())
 
-xmin = rxmin - OFFSET_LINKS
+profil_breite = rxmax - rxmin
+profil_hoehe = rymax - rymin
+
+SKALIERUNG = max(
+    min(profil_breite, profil_hoehe) / 10.0,
+    0.1
+)
+if SKALIERUNG < 1.0:
+    SKALIERUNG = 1.0
+
+OFFSET_LINKS_SKAL = OFFSET_LINKS * SKALIERUNG
+OFFSET_UNTEN_SKAL = OFFSET_UNTEN * SKALIERUNG
+KREUZ_GROESSE_SKAL = KREUZ_GROESSE * SKALIERUNG
+LABEL_ABSTAND = 0.08 * SKALIERUNG
+TICK_SKAL = TICK * SKALIERUNG
+SUB_TICK_SKAL = SUB_TICK * SKALIERUNG
+
+xmin = rxmin - OFFSET_LINKS_SKAL
 xmax = rxmax
-ymin = rymin - OFFSET_UNTEN
+ymin = rymin - OFFSET_UNTEN_SKAL
 ymax = rymax
 
 x_step, ok = QInputDialog.getDouble(None, "Abstand X-Achse", "Raster X [m]", 0.50, 0.01, 100.0, 2)
@@ -157,20 +174,18 @@ while x <= xmax:
     feat = QgsFeature(ticks.fields())
     feat["Typ"] = "Haupt-Tick X"
     feat["Laenge"] = TICK
-    feat.setGeometry(QgsGeometry.fromPolylineXY([QgsPointXY(x, ymin), QgsPointXY(x, ymin - TICK)]))
+    feat.setGeometry(QgsGeometry.fromPolylineXY([QgsPointXY(x, ymin), QgsPointXY(x, ymin - TICK_SKAL)]))
     pr_ticks.addFeature(feat)
 
     if sub_tick_x > 0:
-        first_sub_x = xmin if (xmin - x) % sub_tick_x < 0.0001 else x + sub_tick_x
-        if first_sub_x >= x:
-            sub_x = first_sub_x
-            while sub_x < x + x_step and sub_x <= xmax:
-                sub_feat = QgsFeature(ticks.fields())
-                sub_feat["Typ"] = "Sub-Tick X"
-                sub_feat["Laenge"] = SUB_TICK
-                sub_feat.setGeometry(QgsGeometry.fromPolylineXY([QgsPointXY(sub_x, ymin), QgsPointXY(sub_x, ymin - SUB_TICK)]))
-                pr_ticks.addFeature(sub_feat)
-                sub_x += sub_tick_x
+        sub_x = x + sub_tick_x
+        while sub_x < x + x_step - 0.000001 and sub_x <= xmax:
+            sub_feat = QgsFeature(ticks.fields())
+            sub_feat["Typ"] = "Sub-Tick X"
+            sub_feat["Laenge"] = SUB_TICK
+            sub_feat.setGeometry(QgsGeometry.fromPolylineXY([QgsPointXY(sub_x, ymin), QgsPointXY(sub_x, ymin - SUB_TICK)]))
+            pr_ticks.addFeature(sub_feat)
+            sub_x += sub_tick_x
     x += x_step
 
 y = y_start
@@ -178,20 +193,18 @@ while y <= ymax:
     feat = QgsFeature(ticks.fields())
     feat["Typ"] = "Haupt-Tick Y"
     feat["Laenge"] = TICK
-    feat.setGeometry(QgsGeometry.fromPolylineXY([QgsPointXY(xmin, y), QgsPointXY(xmin - TICK, y)]))
+    feat.setGeometry(QgsGeometry.fromPolylineXY([QgsPointXY(xmin, y), QgsPointXY(xmin - TICK_SKAL, y)]))
     pr_ticks.addFeature(feat)
 
     if sub_tick_y > 0:
-        first_sub_y = ymin if (ymin - y) % sub_tick_y < 0.0001 else y + sub_tick_y
-        if first_sub_y >= y:
-            sub_y = first_sub_y
-            while sub_y < y + y_step and sub_y <= ymax:
-                sub_feat = QgsFeature(ticks.fields())
-                sub_feat["Typ"] = "Sub-Tick Y"
-                sub_feat["Laenge"] = SUB_TICK
-                sub_feat.setGeometry(QgsGeometry.fromPolylineXY([QgsPointXY(xmin, sub_y), QgsPointXY(xmin - SUB_TICK, sub_y)]))
-                pr_ticks.addFeature(sub_feat)
-                sub_y += sub_tick_y
+        sub_y = y + sub_tick_y
+        while sub_y < y + y_step - 0.000001 and sub_y <= ymax:
+            sub_feat = QgsFeature(ticks.fields())
+            sub_feat["Typ"] = "Sub-Tick Y"
+            sub_feat["Laenge"] = SUB_TICK
+            sub_feat.setGeometry(QgsGeometry.fromPolylineXY([QgsPointXY(xmin, sub_y), QgsPointXY(xmin - SUB_TICK_SKAL, sub_y)]))
+            pr_ticks.addFeature(sub_feat)
+            sub_y += sub_tick_y
     y += y_step
 
 ticks.updateExtents()
@@ -220,16 +233,16 @@ while x <= xmax:
         feat = QgsFeature(kreuze.fields())
         feat["Typ"] = "Kreuz horizontal"
         feat.setGeometry(QgsGeometry.fromPolylineXY([
-            QgsPointXY(x - KREUZ_GROESSE, y),
-            QgsPointXY(x + KREUZ_GROESSE, y)
+            QgsPointXY(x - KREUZ_GROESSE_SKAL, y),
+            QgsPointXY(x + KREUZ_GROESSE_SKAL, y)
         ]))
         pr_kreuze.addFeature(feat)
 
         feat = QgsFeature(kreuze.fields())
         feat["Typ"] = "Kreuz vertikal"
         feat.setGeometry(QgsGeometry.fromPolylineXY([
-            QgsPointXY(x, y - KREUZ_GROESSE),
-            QgsPointXY(x, y + KREUZ_GROESSE)
+            QgsPointXY(x, y - KREUZ_GROESSE_SKAL),
+            QgsPointXY(x, y + KREUZ_GROESSE_SKAL)
         ]))
         pr_kreuze.addFeature(feat)
 
@@ -257,7 +270,7 @@ while x <= xmax:
         txt = f"{x:.1f}"
     feat["TEXT"] = txt
     feat["Wert"] = x
-    feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, ymin - 0.08)))
+    feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, ymin - LABEL_ABSTAND)))
     pr_x_beschriftung.addFeature(feat)
     x += x_step
 
@@ -276,7 +289,7 @@ settings_x.fieldName = "TEXT"
 settings_x.setFormat(fmt_x)
 settings_x.placement = QgsPalLayerSettings.Placement.OverPoint
 settings_x.xOffset = 0.0
-settings_x.yOffset = -0.08
+settings_x.yOffset = -LABEL_ABSTAND
 settings_x.dist = 0.0
 settings_x.distInMapUnits = False
 settings_x.allowUpsideDown = False
@@ -296,7 +309,7 @@ while y <= ymax:
     feat = QgsFeature(y_beschriftung.fields())
     feat["TEXT"] = f"{y:.2f}"
     feat["Wert"] = y
-    feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(xmin - 0.08, y)))
+    feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(xmin - LABEL_ABSTAND, y)))
     pr_y_beschriftung.addFeature(feat)
     y += y_step
 
@@ -314,7 +327,7 @@ settings_y.enabled = True
 settings_y.fieldName = "TEXT"
 settings_y.setFormat(fmt_y)
 settings_y.placement = QgsPalLayerSettings.Placement.OverPoint
-settings_y.xOffset = -0.08
+settings_y.xOffset = -LABEL_ABSTAND
 settings_y.yOffset = 0.0
 settings_y.dist = 0.0
 settings_y.distInMapUnits = False
@@ -333,7 +346,7 @@ x_achsen_beschriftung.updateFields()
 feat = QgsFeature(x_achsen_beschriftung.fields())
 feat["TEXT"] = "Meter"
 feat["ROTATION"] = 0
-feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(xmax + 0.08, ymin - 0.04)))
+feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(xmax + LABEL_ABSTAND, ymin - LABEL_ABSTAND / 2)))
 pr_x_achsen.addFeature(feat)
 
 x_achsen_beschriftung.updateExtents()
@@ -367,9 +380,9 @@ pr_y_achsen.addAttributes([QgsField("TEXT", QVariant.String), QgsField("ROTATION
 y_achsen_beschriftung.updateFields()
 
 feat = QgsFeature(y_achsen_beschriftung.fields())
-feat["TEXT"] = "Hoehe\n[mNHN]"
+feat["TEXT"] = "Höhe\n[mNHN]"
 feat["ROTATION"] = 0
-feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(xmin - 0.10, ymax + 0.05)))
+feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(xmin - LABEL_ABSTAND * 1.25, ymax + LABEL_ABSTAND * 0.625)))
 pr_y_achsen.addFeature(feat)
 
 y_achsen_beschriftung.updateExtents()
@@ -402,7 +415,7 @@ iface.setActiveLayer(achsen)
 iface.zoomToActiveLayer()
 
 msg = (
-    "ProfilKoordinatensystem V3_11_DEV\n\n"
+    "ProfilKoordinatensystem V3_12_DEV\n\n"
     "Feste Styling-Werte:\n"
     "- Achsen, Ticks, Sub-Ticks: Schwarz, 0,1 mm\n"
     "- Koordinatenbeschriftung: 12 pt\n"
@@ -415,4 +428,4 @@ msg = (
     f"KBS: {crs_authid}"
 )
 
-QMessageBox.information(None, "ProfilKoordinatensystem V3_11_DEV", msg)
+QMessageBox.information(None, "ProfilKoordinatensystem V3_12_DEV", msg)

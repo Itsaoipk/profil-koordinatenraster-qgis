@@ -40,8 +40,11 @@
 | Achsen, Ticks, Sub-Ticks | Schwarz, 0,1 mm Linienbreite |
 | Koordinatenbeschriftung | Arial 12 pt |
 | Achsenbeschriftung | Arial 14 pt, fett |
-| Kreuzgröße | 0,015 m (unveränderlich) |
-| Rand-Offsets | 0,35 m links/unten (Platz für Achsen) |
+| Kreuzgröße | 0,015 m × Skalierungsfaktor (wächst bei großen Profilen mit) |
+| Rand-Offsets | 0,35 m × Skalierungsfaktor links/unten (Platz für Achsen) |
+| Label-Abstände | 0,08 m × Skalierungsfaktor |
+
+**Skalierungsfaktor:** Ab Profilgrößen über 10 m wachsen Offsets, Ticks und Kreuze proportional mit, damit das Raster auch bei großen Profilen sichtbar bleibt. Bei typischen Profilgrößen (≤ 10 m) bleibt alles beim gewohnten Aussehen.
 
 ## Entwicklung
 
@@ -51,3 +54,4 @@
 ## Versionshistorie
 
 - **V3.11 (DEV)** – Ausgangsversion in diesem Repo: feste Styling-Werte, Kreuzraster-Wahl 0,5/1 m, OverPoint-Labeling aller Beschriftungen
+- **V3.12 (DEV)** – Robuste Sub-Tick-Logik (Modulo-Berechnung ersetzt, keine Kollisionen mit Haupt-Ticks mehr), skalierbare Offsets/Ticks/Kreuze für große Profile, Umlaute in Beschriftungen korrigiert („Höhe [mNHN]"), Versionsbezeichnung vereinheitlicht
