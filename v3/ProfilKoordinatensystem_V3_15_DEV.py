@@ -359,9 +359,9 @@ settings_x.fieldName = "TEXT"
 settings_x.setFormat(fmt_x)
 settings_x.placement = QgsPalLayerSettings.Placement.OverPoint
 settings_x.quadOffset = QgsPalLayerSettings.QuadrantBelow
-settings_x.xOffset = 0.0
-settings_x.yOffset = 1.0
-settings_x.dist = 0.5
+settings_x.xOffset = 0.2
+settings_x.yOffset = 0.2
+settings_x.dist = 0.0
 settings_x.distInMapUnits = False
 settings_x.allowUpsideDown = False
 settings_x.duplicateLabels = False
@@ -400,8 +400,8 @@ settings_y.fieldName = "TEXT"
 settings_y.setFormat(fmt_y)
 settings_y.placement = QgsPalLayerSettings.Placement.OverPoint
 settings_y.quadOffset = QgsPalLayerSettings.QuadrantLeft
-settings_y.xOffset = 0.0
-settings_y.yOffset = 0.0
+settings_y.xOffset = -2.0
+settings_y.yOffset = -2.0
 settings_y.dist = 0.0
 settings_y.distInMapUnits = False
 settings_y.allowUpsideDown = False
@@ -479,7 +479,7 @@ settings_y_achsen.fieldName = "TEXT"
 settings_y_achsen.setFormat(fmt_y_achsen)
 settings_y_achsen.placement = QgsPalLayerSettings.Placement.OverPoint
 settings_y_achsen.xOffset = 0.0
-settings_y_achsen.yOffset = 0.0
+settings_y_achsen.yOffset = -3.5
 settings_y_achsen.dist = 0.0
 settings_y_achsen.distInMapUnits = False
 settings_y_achsen.allowUpsideDown = False
@@ -494,7 +494,7 @@ iface.setActiveLayer(achsen)
 iface.zoomToActiveLayer()
 
 msg = (
-    "ProfilKoordinatensystem V3_14_DEV\n\n"
+    "ProfilKoordinatensystem V3_15_DEV\n\n"
     "Feste Styling-Werte:\n"
     "- Achsen, Ticks, Sub-Ticks: Schwarz, 0,1 mm\n"
     "- Koordinatenbeschriftung: 12 pt\n"
@@ -507,4 +507,4 @@ msg = (
     f"KBS: {crs_authid}"
 )
 
-QMessageBox.information(None, "ProfilKoordinatensystem V3_14_DEV", msg)
+QMessageBox.information(None, "ProfilKoordinatensystem V3_15_DEV", msg)
