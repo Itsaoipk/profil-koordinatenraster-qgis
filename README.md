@@ -19,11 +19,10 @@
 1. Orthobild/Profilraster laden (z. B. mit dem PhoToPlan Ortho-Import) – das Projekt-CRS muss gesetzt sein
 2. QGIS-Python-Konsole öffnen (**Erweiterungen → Python-Konsole**), Editor öffnen, Skript laden und ausführen
 3. Abfragen nacheinander ausfüllen:
-   - **Raster X [m]** – Abstand der Haupt-Ticks auf der X-Achse (Standard 0,5 m)
-   - **Sub-Tick-Intervall X [m]** – Standard: Raster/10
-   - **Raster Y [m]** – Abstand der Haupt-Ticks auf der Y-Achse (Standard 0,5 m)
-   - **Sub-Tick-Intervall Y [m]** – Standard: Raster/10
-   - **Kreuzraster** – 0,5 × 0,5 m oder 1 × 1 m (Kreuzgröße bleibt fest 0,015 m)
+   - **Raster-Abstände** (ein gemeinsamer Dialog mit Spin-Feldern, 0,1-m-Schritte):
+     - X-Achse: Standard **1,0 m** Hauptabstand, **0,5 m** Zwischenticks
+     - Y-Achse: Standard **0,5 m** Hauptabstand, **0,1 m** Zwischenticks
+   - **Kreuzraster** – 0,5 × 0,5 m oder 1 × 1 m (Kreuzgröße skaliert mit Profilgröße)
 4. Ergebnis: Layergruppe **„Koordinatenraster Profil"** mit 7 Layern:
    - Achsen (X/Y, schwarz, 0,1 mm)
    - Ticks und Sub-Ticks (schwarz, 0,1 mm)
@@ -55,3 +54,4 @@
 
 - **V3.11 (DEV)** – Ausgangsversion in diesem Repo: feste Styling-Werte, Kreuzraster-Wahl 0,5/1 m, OverPoint-Labeling aller Beschriftungen
 - **V3.12 (DEV)** – Robuste Sub-Tick-Logik (Modulo-Berechnung ersetzt, keine Kollisionen mit Haupt-Ticks mehr), skalierbare Offsets/Ticks/Kreuze für große Profile, Umlaute in Beschriftungen korrigiert („Höhe [mNHN]"), Versionsbezeichnung vereinheitlicht
+- **V3.13 (DEV)** – Eingabedialog „Raster-Abstände“: alle vier Werte in einem Dialog mit Spin-Feldern (0,1-m-Schritte, Pfeiltasten), neue Standardwerte (X: 1,0/0,5 m, Y: 0,5/0,1 m), Plausibilitätsprüfung Sub-Tick < Hauptabstand

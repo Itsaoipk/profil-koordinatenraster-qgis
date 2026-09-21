@@ -1,6 +1,11 @@
 from qgis.PyQt.QtWidgets import (
+    QDialog,
+    QDialogButtonBox,
+    QDoubleSpinBox,
     QInputDialog,
-    QMessageBox
+    QLabel,
+    QMessageBox,
+    QVBoxLayout
 )
 
 from qgis.core import (
@@ -93,21 +98,80 @@ xmax = rxmax
 ymin = rymin - OFFSET_UNTEN_SKAL
 ymax = rymax
 
-x_step, ok = QInputDialog.getDouble(None, "Abstand X-Achse", "Raster X [m]", 0.50, 0.01, 100.0, 2)
-if not ok:
-    raise Exception("Abbruch")
+def raster_abfrage():
 
-sub_tick_x, ok = QInputDialog.getDouble(None, "Sub-Ticks X-Achse", "Sub-Tick-Intervall X [m]", x_step / 10, 0.01, x_step, 2)
-if not ok:
-    raise Exception("Abbruch")
+    dialog = QDialog(None)
+    dialog.setWindowTitle("Raster-Abstände")
 
-y_step, ok = QInputDialog.getDouble(None, "Abstand Y-Achse", "Raster Y [m]", 0.50, 0.01, 100.0, 2)
-if not ok:
-    raise Exception("Abbruch")
+    layout = QVBoxLayout(dialog)
 
-sub_tick_y, ok = QInputDialog.getDouble(None, "Sub-Ticks Y-Achse", "Sub-Tick-Intervall Y [m]", y_step / 10, 0.01, y_step, 2)
-if not ok:
-    raise Exception("Abbruch")
+    layout.addWidget(QLabel("X-Achse (Stationierung):"))
+
+    spin_x = QDoubleSpinBox(dialog)
+    spin_x.setRange(0.1, 100.0)
+    spin_x.setSingleStep(0.1)
+    spin_x.setDecimals(2)
+    spin_x.setValue(1.0)
+    spin_x.setSuffix(" m")
+    layout.addWidget(spin_x)
+
+    layout.addWidget(QLabel("X Sub-Tick-Intervall (Zwischenticks):"))
+
+    spin_sub_x = QDoubleSpinBox(dialog)
+    spin_sub_x.setRange(0.05, spin_x.value())
+    spin_sub_x.setSingleStep(0.1)
+    spin_sub_x.setDecimals(2)
+    spin_sub_x.setValue(0.5)
+    spin_sub_x.setSuffix(" m")
+    layout.addWidget(spin_sub_x)
+
+    layout.addWidget(QLabel("Y-Achse (Höhe):"))
+
+    spin_y = QDoubleSpinBox(dialog)
+    spin_y.setRange(0.1, 100.0)
+    spin_y.setSingleStep(0.1)
+    spin_y.setDecimals(2)
+    spin_y.setValue(0.5)
+    spin_y.setSuffix(" m")
+    layout.addWidget(spin_y)
+
+    layout.addWidget(QLabel("Y Sub-Tick-Intervall (Zwischenticks):"))
+
+    spin_sub_y = QDoubleSpinBox(dialog)
+    spin_sub_y.setRange(0.05, spin_y.value())
+    spin_sub_y.setSingleStep(0.1)
+    spin_sub_y.setDecimals(2)
+    spin_sub_y.setValue(0.1)
+    spin_sub_y.setSuffix(" m")
+    layout.addWidget(spin_sub_y)
+
+    button = QDialogButtonBox(
+        QDialogButtonBox.Ok | QDialogButtonBox.Cancel,
+        parent=dialog
+    )
+    button.accepted.connect(dialog.accept)
+    button.rejected.connect(dialog.reject)
+    layout.addWidget(button)
+
+    dialog.resize(320, 380)
+
+    if dialog.exec_() != QDialog.Accepted:
+        raise Exception("Abbruch")
+
+    return (
+        spin_x.value(),
+        spin_sub_x.value(),
+        spin_y.value(),
+        spin_sub_y.value()
+    )
+
+x_step, sub_tick_x, y_step, sub_tick_y = raster_abfrage()
+
+if sub_tick_x >= x_step:
+    raise Exception("X Sub-Tick-Intervall muss kleiner als Raster X sein.")
+
+if sub_tick_y >= y_step:
+    raise Exception("Y Sub-Tick-Intervall muss kleiner als Raster Y sein.")
 
 kreuz_raster, ok = QInputDialog.getItem(
     None,
@@ -415,7 +479,7 @@ iface.setActiveLayer(achsen)
 iface.zoomToActiveLayer()
 
 msg = (
-    "ProfilKoordinatensystem V3_12_DEV\n\n"
+    "ProfilKoordinatensystem V3_13_DEV\n\n"
     "Feste Styling-Werte:\n"
     "- Achsen, Ticks, Sub-Ticks: Schwarz, 0,1 mm\n"
     "- Koordinatenbeschriftung: 12 pt\n"
@@ -428,4 +492,4 @@ msg = (
     f"KBS: {crs_authid}"
 )
 
-QMessageBox.information(None, "ProfilKoordinatensystem V3_12_DEV", msg)
+QMessageBox.information(None, "ProfilKoordinatensystem V3_13_DEV", msg)
