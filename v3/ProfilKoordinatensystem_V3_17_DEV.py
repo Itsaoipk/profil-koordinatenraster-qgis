@@ -63,7 +63,7 @@ SCHRIFTGROESSE_ACHSEN_M = SCHRIFTGROESSE_ACHSEN_MM * LAYOUT_MASSSTAB / 1000.0
 # Label-Versatz-Paare (mm bei 1:20) und Umrechnung in Meter
 VERSATZ_X = (0.0, 2.0)
 VERSATZ_Y = (-2.0, 0.0)
-VERSATZ_Y_ACHSENTITEL = (0.0, -3.5)
+VERSATZ_Y_ACHSENTITEL = (-0.07, -0.07)
 
 
 def mm_nach_m(wert_mm):
@@ -495,8 +495,8 @@ settings_y_achsen.enabled = True
 settings_y_achsen.fieldName = "TEXT"
 settings_y_achsen.setFormat(fmt_y_achsen)
 settings_y_achsen.placement = QgsPalLayerSettings.Placement.OverPoint
-settings_y_achsen.xOffset = mm_nach_m(VERSATZ_Y_ACHSENTITEL[0])
-settings_y_achsen.yOffset = mm_nach_m(VERSATZ_Y_ACHSENTITEL[1])
+settings_y_achsen.xOffset = VERSATZ_Y_ACHSENTITEL[0]
+settings_y_achsen.yOffset = VERSATZ_Y_ACHSENTITEL[1]
 settings_y_achsen.offsetUnits = QgsUnitTypes.RenderMapUnits
 settings_y_achsen.dist = 0.0
 settings_y_achsen.distInMapUnits = False
@@ -512,7 +512,7 @@ iface.setActiveLayer(achsen)
 iface.zoomToActiveLayer()
 
 msg = (
-    "ProfilKoordinatensystem V3_16_DEV\n\n"
+    "ProfilKoordinatensystem V3_17_DEV\n\n"
     "Feste Styling-Werte:\n"
     "- Achsen, Ticks, Sub-Ticks: Schwarz, 0,1 mm\n"
     "- Koordinatenbeschriftung: 12 pt\n"
@@ -525,4 +525,4 @@ msg = (
     f"KBS: {crs_authid}"
 )
 
-QMessageBox.information(None, "ProfilKoordinatensystem V3_16_DEV", msg)
+QMessageBox.information(None, "ProfilKoordinatensystem V3_17_DEV", msg)
