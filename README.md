@@ -37,8 +37,8 @@
 | Element | Wert |
 |---|---|
 | Achsen, Ticks, Sub-Ticks | Schwarz, 0,1 mm Linienbreite |
-| Koordinatenbeschriftung | Arial 2,5 mm auf dem Papier (DIN 6776/ISO 3098, entspricht ~7 pt; im 1:20-Layout korrekt) |
-| Achsenbeschriftung | Arial 3,5 mm auf dem Papier, fett |
+| Koordinatenbeschriftung | Arial 2,5 mm bei 1:20 (DIN 6776/ISO 3098) – in Karteneinheit gesetzt, skaliert mit dem Maßstab mit |
+| Achsenbeschriftung | Arial 3,5 mm bei 1:20, fett – skaliert mit |
 | Kreuzgröße | 0,015 m × Skalierungsfaktor (wächst bei großen Profilen mit) |
 | Rand-Offsets | 0,35 m × Skalierungsfaktor links/unten (Platz für Achsen) |
 | Label-Abstände | 0,08 m × Skalierungsfaktor |
@@ -55,4 +55,5 @@
 - **V3.11 (DEV)** – Ausgangsversion in diesem Repo: feste Styling-Werte, Kreuzraster-Wahl 0,5/1 m, OverPoint-Labeling aller Beschriftungen
 - **V3.12 (DEV)** – Robuste Sub-Tick-Logik (Modulo-Berechnung ersetzt, keine Kollisionen mit Haupt-Ticks mehr), skalierbare Offsets/Ticks/Kreuze für große Profile, Umlaute in Beschriftungen korrigiert („Höhe [mNHN]"), Versionsbezeichnung vereinheitlicht
 - **V3.13 (DEV)** – Eingabedialog „Raster-Abstände“: alle vier Werte in einem Dialog mit Spin-Feldern (0,1-m-Schritte, Pfeiltasten), neue Standardwerte (X: 1,0/0,5 m, Y: 0,5/0,1 m), Plausibilitätsprüfung Sub-Tick < Hauptabstand
+- **V3.16 (DEV)** – Label-Versätze korrigiert (X: x=0/y=+2 mm, Y: x=-2/y=0 mm, Y-Achsentitel y=-3,5 mm bei 1:20) und auf Karteneinheit umgestellt: Schriftgröße und Versatz skalieren jetzt beim Maßstabswechsel proportional mit (Referenz 1:20; bei 1:10 wirkt alles halb so groß, bei 1:50 doppelt so groß auf dem Papier – verhältnistreu wie eine Zeichnung)
 - **V3.14 (DEV)** – Schriftgrößen auf Millimeter-Papier umgestellt (2,5 mm Koordinaten / 3,5 mm fett Achsentitel nach DIN 6776/ISO 3098-Konvention, skalierungsunabhängig für 1:20-Layout); X-Beschriftung „Abstand vom Punkt“ zentriert unter dem Tick (Quadrant unten, 0,5 mm Abstand); Y-Beschriftung Quadrant links der Achse (nicht mehr auf der Skala liegend)

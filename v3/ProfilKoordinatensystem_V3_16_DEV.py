@@ -48,11 +48,26 @@ SUB_TICK = TICK / 2
 
 LINIEN_BREITE = 0.1
 
-# Schriftgroessen in mm auf dem Papier (DIN 6776 / ISO 3098 ueblich:
-# 2,5 mm Koordinatenwerte, 3,5 mm fett fuer Achsentitel).
-# Skalierungsunabhaengig: im 1:20-Layout stimmen die Werte automatisch.
+# Schriftgroessen: Referenz ist der Layout-Massstab 1:20 (DIN 6776 / ISO 3098:
+# 2,5 mm Koordinatenwerte, 3,5 mm fett fuer Achsentitel auf dem Papier).
+# Die Werte werden in Karteneinheit (Meter) umgerechnet, damit die Schrift
+# beim Massstabswechsel proportional mitskaliert (wie eine Zeichnung).
+LAYOUT_MASSSTAB = 20
+
 SCHRIFTGROESSE_KOORDINATEN_MM = 2.5
 SCHRIFTGROESSE_ACHSEN_MM = 3.5
+
+SCHRIFTGROESSE_KOORDINATEN_M = SCHRIFTGROESSE_KOORDINATEN_MM * LAYOUT_MASSSTAB / 1000.0
+SCHRIFTGROESSE_ACHSEN_M = SCHRIFTGROESSE_ACHSEN_MM * LAYOUT_MASSSTAB / 1000.0
+
+# Label-Versatz-Paare (mm bei 1:20) und Umrechnung in Meter
+VERSATZ_X = (0.0, 2.0)
+VERSATZ_Y = (-2.0, 0.0)
+VERSATZ_Y_ACHSENTITEL = (0.0, -3.5)
+
+
+def mm_nach_m(wert_mm):
+    return wert_mm * LAYOUT_MASSSTAB / 1000.0
 
 KREUZ_GROESSE = 0.015
 
@@ -349,8 +364,8 @@ gruppe.addLayer(x_beschriftung)
 
 fmt_x = QgsTextFormat()
 fmt_x.setFont(QFont("Arial"))
-fmt_x.setSize(SCHRIFTGROESSE_KOORDINATEN_MM)
-fmt_x.setSizeUnit(QgsUnitTypes.RenderMillimeters)
+fmt_x.setSize(SCHRIFTGROESSE_KOORDINATEN_M)
+fmt_x.setSizeUnit(QgsUnitTypes.RenderMapUnits)
 fmt_x.setColor(QColor(0, 0, 0))
 
 settings_x = QgsPalLayerSettings()
@@ -359,8 +374,9 @@ settings_x.fieldName = "TEXT"
 settings_x.setFormat(fmt_x)
 settings_x.placement = QgsPalLayerSettings.Placement.OverPoint
 settings_x.quadOffset = QgsPalLayerSettings.QuadrantBelow
-settings_x.xOffset = 0.2
-settings_x.yOffset = 0.2
+settings_x.xOffset = mm_nach_m(VERSATZ_X[0])
+settings_x.yOffset = mm_nach_m(VERSATZ_X[1])
+settings_x.offsetUnits = QgsUnitTypes.RenderMapUnits
 settings_x.dist = 0.0
 settings_x.distInMapUnits = False
 settings_x.allowUpsideDown = False
@@ -390,8 +406,8 @@ gruppe.addLayer(y_beschriftung)
 
 fmt_y = QgsTextFormat()
 fmt_y.setFont(QFont("Arial"))
-fmt_y.setSize(SCHRIFTGROESSE_KOORDINATEN_MM)
-fmt_y.setSizeUnit(QgsUnitTypes.RenderMillimeters)
+fmt_y.setSize(SCHRIFTGROESSE_KOORDINATEN_M)
+fmt_y.setSizeUnit(QgsUnitTypes.RenderMapUnits)
 fmt_y.setColor(QColor(0, 0, 0))
 
 settings_y = QgsPalLayerSettings()
@@ -400,8 +416,9 @@ settings_y.fieldName = "TEXT"
 settings_y.setFormat(fmt_y)
 settings_y.placement = QgsPalLayerSettings.Placement.OverPoint
 settings_y.quadOffset = QgsPalLayerSettings.QuadrantLeft
-settings_y.xOffset = -2.0
-settings_y.yOffset = -2.0
+settings_y.xOffset = mm_nach_m(VERSATZ_Y[0])
+settings_y.yOffset = mm_nach_m(VERSATZ_Y[1])
+settings_y.offsetUnits = QgsUnitTypes.RenderMapUnits
 settings_y.dist = 0.0
 settings_y.distInMapUnits = False
 settings_y.allowUpsideDown = False
@@ -430,8 +447,8 @@ font_x_achsen = QFont("Arial")
 font_x_achsen.setBold(True)
 fmt_x_achsen = QgsTextFormat()
 fmt_x_achsen.setFont(font_x_achsen)
-fmt_x_achsen.setSize(SCHRIFTGROESSE_ACHSEN_MM)
-fmt_x_achsen.setSizeUnit(QgsUnitTypes.RenderMillimeters)
+fmt_x_achsen.setSize(SCHRIFTGROESSE_ACHSEN_M)
+fmt_x_achsen.setSizeUnit(QgsUnitTypes.RenderMapUnits)
 fmt_x_achsen.setColor(QColor(0, 0, 0))
 
 settings_x_achsen = QgsPalLayerSettings()
@@ -469,8 +486,8 @@ font_y_achsen = QFont("Arial")
 font_y_achsen.setBold(True)
 fmt_y_achsen = QgsTextFormat()
 fmt_y_achsen.setFont(font_y_achsen)
-fmt_y_achsen.setSize(SCHRIFTGROESSE_ACHSEN_MM)
-fmt_y_achsen.setSizeUnit(QgsUnitTypes.RenderMillimeters)
+fmt_y_achsen.setSize(SCHRIFTGROESSE_ACHSEN_M)
+fmt_y_achsen.setSizeUnit(QgsUnitTypes.RenderMapUnits)
 fmt_y_achsen.setColor(QColor(0, 0, 0))
 
 settings_y_achsen = QgsPalLayerSettings()
@@ -478,8 +495,9 @@ settings_y_achsen.enabled = True
 settings_y_achsen.fieldName = "TEXT"
 settings_y_achsen.setFormat(fmt_y_achsen)
 settings_y_achsen.placement = QgsPalLayerSettings.Placement.OverPoint
-settings_y_achsen.xOffset = 0.0
-settings_y_achsen.yOffset = -3.5
+settings_y_achsen.xOffset = mm_nach_m(VERSATZ_Y_ACHSENTITEL[0])
+settings_y_achsen.yOffset = mm_nach_m(VERSATZ_Y_ACHSENTITEL[1])
+settings_y_achsen.offsetUnits = QgsUnitTypes.RenderMapUnits
 settings_y_achsen.dist = 0.0
 settings_y_achsen.distInMapUnits = False
 settings_y_achsen.allowUpsideDown = False
@@ -494,7 +512,7 @@ iface.setActiveLayer(achsen)
 iface.zoomToActiveLayer()
 
 msg = (
-    "ProfilKoordinatensystem V3_15_DEV\n\n"
+    "ProfilKoordinatensystem V3_16_DEV\n\n"
     "Feste Styling-Werte:\n"
     "- Achsen, Ticks, Sub-Ticks: Schwarz, 0,1 mm\n"
     "- Koordinatenbeschriftung: 12 pt\n"
@@ -507,4 +525,4 @@ msg = (
     f"KBS: {crs_authid}"
 )
 
-QMessageBox.information(None, "ProfilKoordinatensystem V3_15_DEV", msg)
+QMessageBox.information(None, "ProfilKoordinatensystem V3_16_DEV", msg)
