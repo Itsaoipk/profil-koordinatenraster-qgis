@@ -13,12 +13,14 @@ Modi:
 
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
+    QDoubleSpinBox,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
     QInputDialog,
     QLabel,
     QLineEdit,
+    QDoubleSpinBox,
     QMessageBox,
     QScrollArea,
     QVBoxLayout,
@@ -248,6 +250,79 @@ class RasterAuswahlDialog:
             gruppen_name = "Koordinatenraster Profil"
 
         return gewaehlt, gruppen_name
+
+
+    @staticmethod
+    def ausdehnung_bestaetigen(ausdehnung, fenster, sichtbar):
+        """Zeigt das aufgezogene Fenster und die daraus berechnete
+        Ausdehnung (Schnitt mit den sichtbaren Pixeln) vor dem
+        Zeichnen an. Alle vier Werte sind korrigierbar; OK zeichnet,
+        Abbrechen verwirft den Durchlauf."""
+
+        dialog = QDialog(None)
+        dialog.setWindowTitle("Koord_Raster_Fenster: Ausdehnung bestätigen")
+
+        layout = QVBoxLayout(dialog)
+
+        layout.addWidget(QLabel(
+            "Aufgezogenes Fenster (Rubberband):"
+        ))
+        layout.addWidget(QLabel(
+            "X: {:.3f} bis {:.3f}    Y: {:.3f} bis {:.3f}".format(
+                fenster.xMinimum(), fenster.xMaximum(),
+                fenster.yMinimum(), fenster.yMaximum()
+            )
+        ))
+
+        layout.addWidget(QLabel(
+            "Berechnete Ausdehnung (Schnitt mit sichtbaren Pixeln"
+            + (", weißer Rand übersprungen" if sichtbar
+               else ", Fallback volle Ausdehnung!")
+            + "):"
+        ))
+
+        felder = {}
+        for schluessel, titel in [
+            ("rxmin", "X-Minimum"),
+            ("rxmax", "X-Maximum"),
+            ("rymin", "Y-Minimum"),
+            ("rymax", "Y-Maximum")
+        ]:
+            layout.addWidget(QLabel(titel + ":"))
+            feld = QDoubleSpinBox(dialog)
+            feld.setDecimals(3)
+            feld.setRange(-1000000000.0, 1000000000.0)
+            feld.setValue(ausdehnung[schluessel])
+            layout.addWidget(feld)
+            felder[schluessel] = feld
+
+        button = QDialogButtonBox(
+            QDialogButtonBox.Ok | QDialogButtonBox.Cancel,
+            parent=dialog
+        )
+        button.accepted.connect(dialog.accept)
+        button.rejected.connect(dialog.reject)
+        layout.addWidget(button)
+
+        dialog.resize(360, 480)
+
+        if dialog.exec_() != QDialog.Accepted:
+            return None
+
+        ergebnis = dict(ausdehnung)
+        for schluessel, feld in felder.items():
+            ergebnis[schluessel] = feld.value()
+        ergebnis["sichtbar"] = sichtbar
+
+        if (
+            ergebnis["rxmin"] >= ergebnis["rxmax"]
+            or ergebnis["rymin"] >= ergebnis["rymax"]
+        ):
+            raise Exception(
+                "Ausdehnung ist ungueltig: Min muss kleiner als Max sein."
+            )
+
+        return ergebnis
 
 
 class FensterMapTool(QgsMapTool):
@@ -957,7 +1032,7 @@ class RasterZeichner:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V1_3"
+    VERSION = "V1_4"
 
     def __init__(self, iface=None):
         self.iface = iface
@@ -1101,6 +1176,14 @@ class ProfilKoordinatensystem:
             return
 
         ausdehnung = ProfilAusdehnung.ermitteln(rasters, fenster)
+
+        sichtbar = ausdehnung.pop("sichtbar", False)
+
+        ausdehnung = RasterAuswahlDialog.ausdehnung_bestaetigen(
+            ausdehnung, fenster, sichtbar
+        )
+        if ausdehnung is None:
+            return
 
         sichtbar = ausdehnung.pop("sichtbar", False)
 
