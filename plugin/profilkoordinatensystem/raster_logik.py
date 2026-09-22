@@ -323,18 +323,23 @@ class ProfilAusdehnung:
         Das Ortho-Import-Plugin macht reine Weiss-Pixel nur
         darstellungsmaessig transparent; die Layer-Ausdehnung umfasst
         den weissen Rand trotzdem. Diese Methode liefert die Ausdehnung
-        der sichtbaren (nicht-weissen) Pixel.
+        der sichtbaren (nicht-weissen) Pixel, gelesen direkt ueber
+        GDAL aus der Bilddatei (robust gegen Block- und
+        Datentyp-Eigenheiten des QGIS-Data-Providers).
 
-        Fallback: die volle Layer-Ausdehnung, wenn das Bild nicht
-        gelesen werden kann (z. B. kein numpy, kein Byte-Datentyp).
+        Fallback: die volle Layer-Ausdehnung, wenn die Datei nicht
+        gelesen werden kann.
         """
 
         ext = raster.extent()
-        breite = raster.width()
-        hoehe = raster.height()
 
-        dp = raster.dataProvider()
-        if dp is None or breite <= 0 or hoehe <= 0:
+        quelle = raster.source()
+        if not quelle:
+            return ext
+
+        try:
+            from osgeo import gdal
+        except ImportError:
             return ext
 
         try:
@@ -342,83 +347,100 @@ class ProfilAusdehnung:
         except ImportError:
             return ext
 
-        baender = [1, 2, 3] if dp.bandCount() >= 3 else [1]
-
-        px_breite = ext.width() / breite
-        px_hoehe = ext.height() / hoehe
-
-        min_spalte = breite
-        min_zeile = hoehe
-        max_spalte = -1
-        max_zeile = -1
-
-        for bx in range(0, breite, ProfilAusdehnung.BLOCK):
-            bw = min(ProfilAusdehnung.BLOCK, breite - bx)
-            for by in range(0, hoehe, ProfilAusdehnung.BLOCK):
-                bh = min(ProfilAusdehnung.BLOCK, hoehe - by)
-
-                kachel = QgsRectangle(
-                    ext.xMinimum() + bx * px_breite,
-                    ext.yMaximum() - (by + bh) * px_hoehe,
-                    ext.xMinimum() + (bx + bw) * px_breite,
-                    ext.yMaximum() - by * px_hoehe
-                )
-
-                sichtbar = None
-                fehler = False
-
-                for band in baender:
-                    block = dp.block(band, kachel, bw, bh)
-                    if (
-                        block is None
-                        or not block.isValid()
-                        or block.dataType() != 1
-                        or block.width() != bw
-                        or block.height() != bh
-                    ):
-                        fehler = True
-                        break
-
-                    daten = bytes(block.data())
-                    if len(daten) < bw * bh:
-                        fehler = True
-                        break
-
-                    arr = np.frombuffer(
-                        daten, dtype=np.uint8, count=bw * bh
-                    ).reshape(bh, bw)
-
-                    maske = arr < ProfilAusdehnung.WEISS
-                    sichtbar = maske if sichtbar is None else (
-                        sichtbar | maske
-                    )
-
-                if fehler:
-                    return ext
-
-                if sichtbar is None or not sichtbar.any():
-                    continue
-
-                zeilen, spalten = sichtbar.nonzero()
-
-                if bx + int(spalten.min()) < min_spalte:
-                    min_spalte = bx + int(spalten.min())
-                if bx + int(spalten.max()) > max_spalte:
-                    max_spalte = bx + int(spalten.max())
-                if by + int(zeilen.min()) < min_zeile:
-                    min_zeile = by + int(zeilen.min())
-                if by + int(zeilen.max()) > max_zeile:
-                    max_zeile = by + int(zeilen.max())
-
-        if max_spalte < 0 or max_zeile < 0:
+        ds = gdal.Open(quelle, gdal.GA_ReadOnly)
+        if ds is None:
             return ext
 
-        return QgsRectangle(
-            ext.xMinimum() + min_spalte * px_breite,
-            ext.yMaximum() - (max_zeile + 1) * px_hoehe,
-            ext.xMinimum() + (max_spalte + 1) * px_breite,
-            ext.yMaximum() - min_zeile * px_hoehe
-        )
+        try:
+            breite = ds.RasterXSize
+            hoehe = ds.RasterYSize
+            if breite <= 0 or hoehe <= 0:
+                return ext
+
+            gt = ds.GetGeoTransform()
+            if not gt or len(gt) != 6:
+                return ext
+
+            px_breite = gt[1]
+            px_hoehe = abs(gt[5])
+
+            baender = [1, 2, 3] if ds.RasterCount >= 3 else [1]
+
+            min_spalte = breite
+            min_zeile = hoehe
+            max_spalte = -1
+            max_zeile = -1
+
+            for bx in range(0, breite, ProfilAusdehnung.BLOCK):
+                bw = min(ProfilAusdehnung.BLOCK, breite - bx)
+                for by in range(0, hoehe, ProfilAusdehnung.BLOCK):
+                    bh = min(ProfilAusdehnung.BLOCK, hoehe - by)
+
+                    sichtbar = None
+                    fehler = False
+
+                    for band_nr in baender:
+                        band = ds.GetRasterBand(band_nr)
+                        if band is None:
+                            fehler = True
+                            break
+
+                        arr = band.ReadAsArray(
+                            xoff=bx, yoff=by,
+                            win_xsize=bw, win_ysize=bh
+                        )
+                        if arr is None:
+                            fehler = True
+                            break
+
+                        arr = np.asarray(arr)
+                        if arr.ndim != 2:
+                            fehler = True
+                            break
+
+                        if arr.dtype != np.uint8:
+                            arr = arr.astype(np.uint8)
+
+                        maske = arr < ProfilAusdehnung.WEISS
+                        sichtbar = maske if sichtbar is None else (
+                            sichtbar | maske
+                        )
+
+                    if fehler:
+                        return ext
+
+                    if sichtbar is None or not sichtbar.any():
+                        continue
+
+                    zeilen, spalten = sichtbar.nonzero()
+
+                    min_spalte = min(
+                        min_spalte, bx + int(spalten.min())
+                    )
+                    max_spalte = max(
+                        max_spalte, bx + int(spalten.max())
+                    )
+                    min_zeile = min(
+                        min_zeile, by + int(zeilen.min())
+                    )
+                    max_zeile = max(
+                        max_zeile, by + int(zeilen.max())
+                    )
+
+            if max_spalte < 0 or max_zeile < 0:
+                return ext
+
+            x0 = gt[0]
+            y0 = gt[3]
+
+            return QgsRectangle(
+                x0 + min_spalte * px_breite,
+                y0 - (max_zeile + 1) * px_hoehe,
+                x0 + (max_spalte + 1) * px_breite,
+                y0 - min_zeile * px_hoehe
+            )
+        finally:
+            ds = None
 
     @staticmethod
     def sammeln(rasters, sichtbar=False):
@@ -428,9 +450,19 @@ class ProfilAusdehnung:
         rymin = float("inf")
         rymax = float("-inf")
 
+        erkannt = True
+
         for r in rasters:
             if sichtbar:
                 ext = ProfilAusdehnung.sichtbare_ausdehnung(r)
+                voll = r.extent()
+                if (
+                    abs(ext.xMinimum() - voll.xMinimum()) < 1e-12
+                    and abs(ext.xMaximum() - voll.xMaximum()) < 1e-12
+                    and abs(ext.yMinimum() - voll.yMinimum()) < 1e-12
+                    and abs(ext.yMaximum() - voll.yMaximum()) < 1e-12
+                ):
+                    erkannt = False
             else:
                 ext = r.extent()
             rxmin = min(rxmin, ext.xMinimum())
@@ -438,7 +470,7 @@ class ProfilAusdehnung:
             rymin = min(rymin, ext.yMinimum())
             rymax = max(rymax, ext.yMaximum())
 
-        return rxmin, rxmax, rymin, rymax
+        return rxmin, rxmax, rymin, rymax, erkannt
 
         rxmin = float("inf")
         rxmax = float("-inf")
@@ -472,7 +504,7 @@ class ProfilAusdehnung:
         if not rasters:
             raise Exception("Keine Rasterlayer gefunden.")
 
-        rxmin, rxmax, rymin, rymax = ProfilAusdehnung.sammeln(
+        rxmin, rxmax, rymin, rymax, erkannt = ProfilAusdehnung.sammeln(
             rasters, sichtbar=(fenster is not None)
         )
 
@@ -512,7 +544,8 @@ class ProfilAusdehnung:
             "rxmax": rxmax,
             "rymin": rymin,
             "rymax": rymax,
-            "skalierung": skalierung
+            "skalierung": skalierung,
+            "sichtbar": erkannt
         }
 
 
@@ -924,7 +957,7 @@ class RasterZeichner:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V1_2"
+    VERSION = "V1_3"
 
     def __init__(self, iface=None):
         self.iface = iface
@@ -1002,7 +1035,7 @@ class ProfilKoordinatensystem:
 
         return achsen
 
-    def meldung_zeigen(self, ausdehnung, parameter):
+    def meldung_zeigen(self, ausdehnung, parameter, fenster=None, sichtbar=False):
 
         msg = (
             "ProfilKoordinatensystem {}\n\n".format(self.VERSION)
@@ -1017,8 +1050,29 @@ class ProfilKoordinatensystem:
             + "Raster Y: {} m (Sub-Ticks: {:.2f} m)\n\n".format(
                 parameter["y_step"], parameter["sub_tick_y"]
             )
-            + "KBS: {}".format(ausdehnung["crs_authid"])
+            + "KBS: {}\n\n".format(ausdehnung["crs_authid"])
         )
+
+        if fenster is not None:
+            msg += (
+                "Verwendete Ausdehnung (Diagnose):\n"
+                "X: {:.3f} bis {:.3f}\n".format(
+                    ausdehnung["rxmin"], ausdehnung["rxmax"]
+                )
+                + "Y: {:.3f} bis {:.3f}\n".format(
+                    ausdehnung["rymin"], ausdehnung["rymax"]
+                )
+            )
+            if sichtbar:
+                msg += (
+                    "Weißer Rand: uebersprungen "
+                    "(sichtbare Pixel verwendet)\n"
+                )
+            else:
+                msg += (
+                    "Weißer Rand: NICHT uebersprungen "
+                    "(Fallback auf volle Ausdehnung!)\n"
+                )
 
         QMessageBox.information(
             None,
@@ -1048,9 +1102,14 @@ class ProfilKoordinatensystem:
 
         ausdehnung = ProfilAusdehnung.ermitteln(rasters, fenster)
 
+        sichtbar = ausdehnung.pop("sichtbar", False)
+
         self.zeichnen(ausdehnung, parameter, gruppen_name)
 
-        self.meldung_zeigen(ausdehnung, parameter)
+        self.meldung_zeigen(
+            ausdehnung, parameter,
+            fenster=fenster, sichtbar=sichtbar
+        )
 
     def fenster_aufziehen(self):
 
