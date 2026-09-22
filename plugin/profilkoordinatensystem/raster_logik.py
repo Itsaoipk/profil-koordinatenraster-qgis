@@ -227,6 +227,14 @@ class RasterAuswahlDialog:
         name_feld = QLineEdit("Koordinatenraster Profil")
         layout.addWidget(name_feld)
 
+        layout.addWidget(QLabel("Modus:"))
+        auto_box = QCheckBox(
+            "Automatisch: sichtbare Ausdehnung der Orthobilder "
+            "verwenden (kein Fenster aufziehen)"
+        )
+        auto_box.setChecked(True)
+        layout.addWidget(auto_box)
+
         button = QDialogButtonBox(
             QDialogButtonBox.Ok | QDialogButtonBox.Cancel,
             parent=dialog
@@ -249,7 +257,7 @@ class RasterAuswahlDialog:
         if not gruppen_name:
             gruppen_name = "Koordinatenraster Profil"
 
-        return gewaehlt, gruppen_name
+        return gewaehlt, gruppen_name, auto_box.isChecked()
 
 
     @staticmethod
@@ -323,6 +331,7 @@ class RasterAuswahlDialog:
             feld = QDoubleSpinBox(dialog)
             feld.setDecimals(3)
             feld.setRange(-1000000000.0, 1000000000.0)
+            feld.setSingleStep(0.01)
             feld.setValue(ausdehnung[schluessel])
             feld.valueChanged.connect(vorschau_aktualisieren)
             layout.addWidget(feld)
@@ -604,7 +613,7 @@ class ProfilAusdehnung:
         return rxmin, rxmax, rymin, rymax
 
     @staticmethod
-    def ermitteln(rasters=None, fenster=None):
+    def ermitteln(rasters=None, fenster=None, sichtbar_erzwingen=False):
 
         projekt_crs = QgsProject.instance().crs()
         crs_authid = projekt_crs.authid()
@@ -622,7 +631,8 @@ class ProfilAusdehnung:
             raise Exception("Keine Rasterlayer gefunden.")
 
         rxmin, rxmax, rymin, rymax, erkannt = ProfilAusdehnung.sammeln(
-            rasters, sichtbar=(fenster is not None)
+            rasters,
+            sichtbar=(fenster is not None or sichtbar_erzwingen)
         )
 
         if fenster is not None:
@@ -1074,7 +1084,7 @@ class RasterZeichner:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V1_6"
+    VERSION = "V1_7"
 
     def __init__(self, iface=None):
         self.iface = iface
@@ -1208,16 +1218,19 @@ class ProfilKoordinatensystem:
 
     def ausfuehren_fenster(self):
 
-        rasters, gruppen_name = RasterAuswahlDialog.abfragen()
+        rasters, gruppen_name, auto = RasterAuswahlDialog.abfragen()
 
         parameter = self.parameter_lesen()
 
-        fenster = self.fenster_aufziehen()
+        fenster = None
+        if not auto:
+            fenster = self.fenster_aufziehen()
+            if fenster is None:
+                return
 
-        if fenster is None:
-            return
-
-        ausdehnung = ProfilAusdehnung.ermitteln(rasters, fenster)
+        ausdehnung = ProfilAusdehnung.ermitteln(
+            rasters, fenster, sichtbar_erzwingen=auto
+        )
 
         sichtbar = ausdehnung.pop("sichtbar", False)
 
