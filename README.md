@@ -7,6 +7,7 @@
 | Pfad | Beschreibung |
 |------|--------------|
 | `v3/` | Aktuelle Entwicklung: `ProfilKoordinatensystem_V3_18_DEV.py` (Konsolen-Skript, Klassenstruktur) |
+| `plugin/` | QGIS-Plugin „ProfilKoordinatensystem“ (v1.1, mit Fenster-Modus Koord_Raster_Fenster) |
 
 ## Voraussetzungen
 
@@ -58,3 +59,9 @@
 - **V3.18 (DEV)** – Struktur-Umbau in vier Klassen (`RasterParameterDialog`, `ProfilAusdehnung`, `RasterZeichner`, `ProfilKoordinatensystem`) – Verhalten identisch zu V3.17, Codebasis für künftiges QGIS-Plugin; Y-Startwert-Logik gegen Original verifiziert
 - **V3.16 (DEV)** – Label-Versätze korrigiert (X: x=0/y=+2 mm, Y: x=-2/y=0 mm, Y-Achsentitel y=-3,5 mm bei 1:20) und auf Karteneinheit umgestellt: Schriftgröße und Versatz skalieren jetzt beim Maßstabswechsel proportional mit (Referenz 1:20; bei 1:10 wirkt alles halb so groß, bei 1:50 doppelt so groß auf dem Papier – verhältnistreu wie eine Zeichnung)
 - **V3.14 (DEV)** – Schriftgrößen auf Millimeter-Papier umgestellt (2,5 mm Koordinaten / 3,5 mm fett Achsentitel nach DIN 6776/ISO 3098-Konvention, skalierungsunabhängig für 1:20-Layout); X-Beschriftung „Abstand vom Punkt“ zentriert unter dem Tick (Quadrant unten, 0,5 mm Abstand); Y-Beschriftung Quadrant links der Achse (nicht mehr auf der Skala liegend)
+
+
+## Versionshistorie (Plugin)
+
+- **Plugin v1.0** – Menüeintrag unter Erweiterungen → ProfilKoordinatensystem → „Profil-Koordinatenraster zeichnen“, Kernlogik in `raster_logik.py` ausgelagert (Klassen aus V3.18)
+- **Plugin v1.1** – **Fenster-Modus „Koord_Raster_Fenster“**: Orthobilder eines Profils per Checkbox auswählen, Layergruppe benennen, Fenster wie in AutoCAD aufziehen; das Fenster wird mit der Gesamt-Ausdehnung der gewählten Orthobilder geschnitten (Raster schmiegt sich ans Profil). Damit lassen sich Profilserien (Grabung) mit je eigenem Raster und eigener X-Nummerierung ab Profilbeginn zeichnen.
