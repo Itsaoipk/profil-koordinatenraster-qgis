@@ -35,7 +35,7 @@ Für Projekte mit **mehreren Profilen** nebeneinander: Das Raster wird nur für 
 2. Im Dialog **„Orthobilder wählen“** die Orthobilder *dieses einen Profils* per Checkbox anhaken (ein, zwei, drei – beliebig viele) und den **Namen der Layergruppe** festlegen (z. B. „Koordinatenraster Profil_01“)
 3. Raster-Abstände und Kreuzraster wie gewohnt wählen
 4. In der Karte das **Fenster über das Profil aufziehen** (rote Gummiband-Vorschau, Mausklick ziehen loslassen; Esc bricht ab)
-5. Das Fenster wird automatisch mit der **Gesamt-Ausdehnung der angehakten Orthobilder geschnitten** – das Raster schmiegt sich sauber ans Profil, auch wenn das Fenster etwas zu groß gezogen wurde
+5. Das Fenster wird automatisch mit der **Gesamtausdehnung der sichtbaren (nicht-weißen) Pixel** der angehakten Orthobilder geschnitten – das Raster schmiegt sich sauber ans Profil, auch wenn das Fenster etwas zu groß gezogen wurde. Der weiße Bildrand, den das Ortho-Import-Plugin nur darstellungsmäßig transparent macht, wird dabei automatisch übergangen (v1.2)
 6. Ergebnis: benannte Layergruppe (z. B. „Koordinatenraster Profil_01“) – im Layout über Kartenthemen pro Profil sauber zuordenbar
 
 **Workflow für Profilserien (Grabung):** Pro Profil einmal Koord_Raster_Fenster ausführen → jedes Profil erhält sein eigenes Raster ab seinem Profilbeginn (X-Nummerierung startet am Profil, nicht an der Projekt-Gesamtausdehnung)

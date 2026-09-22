@@ -300,13 +300,145 @@ class FensterMapTool(QgsMapTool):
 class ProfilAusdehnung:
     """Ermittelt die Ausdehnung: entweder aller Rasterlayer im Projekt
     (klassisch) oder der gewaehlten Orthobilder geschnitten mit dem
-    aufgezogenen Fenster (Fenster-Modus)."""
+    aufgezogenen Fenster (Fenster-Modus).
+
+    Im Fenster-Modus wird zusaetzlich die WEISS-TRANSPARENZ der
+    Orthobilder beruecksichtigt: PhoToPlan-Orthobilder haben oft einen
+    weissen Rand, der vom Ortho-Import-Plugin nur DARSTELLUNGSmassig
+    transparent gesetzt wird. Die Layer-Ausdehnung umfasst trotzdem
+    den ganzen weissen Rand. Damit das Koordinatenraster sich wirklich
+    eng ans sichtbare Profil anschmiegt, wird pro Orthobild die
+    Bounding-Box der nicht-weissen (sichtbaren) Pixel ermittelt."""
+
+    WEISS = 250
+    BLOCK = 512
 
     def __init__(self):
         pass
 
     @staticmethod
-    def sammeln(rasters):
+    def sichtbare_ausdehnung(raster):
+        """Bounding-Box der nicht-weissen Pixel eines Rasterlayers.
+
+        Das Ortho-Import-Plugin macht reine Weiss-Pixel nur
+        darstellungsmaessig transparent; die Layer-Ausdehnung umfasst
+        den weissen Rand trotzdem. Diese Methode liefert die Ausdehnung
+        der sichtbaren (nicht-weissen) Pixel.
+
+        Fallback: die volle Layer-Ausdehnung, wenn das Bild nicht
+        gelesen werden kann (z. B. kein numpy, kein Byte-Datentyp).
+        """
+
+        ext = raster.extent()
+        breite = raster.width()
+        hoehe = raster.height()
+
+        dp = raster.dataProvider()
+        if dp is None or breite <= 0 or hoehe <= 0:
+            return ext
+
+        try:
+            import numpy as np
+        except ImportError:
+            return ext
+
+        baender = [1, 2, 3] if dp.bandCount() >= 3 else [1]
+
+        px_breite = ext.width() / breite
+        px_hoehe = ext.height() / hoehe
+
+        min_spalte = breite
+        min_zeile = hoehe
+        max_spalte = -1
+        max_zeile = -1
+
+        for bx in range(0, breite, ProfilAusdehnung.BLOCK):
+            bw = min(ProfilAusdehnung.BLOCK, breite - bx)
+            for by in range(0, hoehe, ProfilAusdehnung.BLOCK):
+                bh = min(ProfilAusdehnung.BLOCK, hoehe - by)
+
+                kachel = QgsRectangle(
+                    ext.xMinimum() + bx * px_breite,
+                    ext.yMaximum() - (by + bh) * px_hoehe,
+                    ext.xMinimum() + (bx + bw) * px_breite,
+                    ext.yMaximum() - by * px_hoehe
+                )
+
+                sichtbar = None
+                fehler = False
+
+                for band in baender:
+                    block = dp.block(band, kachel, bw, bh)
+                    if (
+                        block is None
+                        or not block.isValid()
+                        or block.dataType() != 1
+                        or block.width() != bw
+                        or block.height() != bh
+                    ):
+                        fehler = True
+                        break
+
+                    daten = bytes(block.data())
+                    if len(daten) < bw * bh:
+                        fehler = True
+                        break
+
+                    arr = np.frombuffer(
+                        daten, dtype=np.uint8, count=bw * bh
+                    ).reshape(bh, bw)
+
+                    maske = arr < ProfilAusdehnung.WEISS
+                    sichtbar = maske if sichtbar is None else (
+                        sichtbar | maske
+                    )
+
+                if fehler:
+                    return ext
+
+                if sichtbar is None or not sichtbar.any():
+                    continue
+
+                zeilen, spalten = sichtbar.nonzero()
+
+                if bx + int(spalten.min()) < min_spalte:
+                    min_spalte = bx + int(spalten.min())
+                if bx + int(spalten.max()) > max_spalte:
+                    max_spalte = bx + int(spalten.max())
+                if by + int(zeilen.min()) < min_zeile:
+                    min_zeile = by + int(zeilen.min())
+                if by + int(zeilen.max()) > max_zeile:
+                    max_zeile = by + int(zeilen.max())
+
+        if max_spalte < 0 or max_zeile < 0:
+            return ext
+
+        return QgsRectangle(
+            ext.xMinimum() + min_spalte * px_breite,
+            ext.yMaximum() - (max_zeile + 1) * px_hoehe,
+            ext.xMinimum() + (max_spalte + 1) * px_breite,
+            ext.yMaximum() - min_zeile * px_hoehe
+        )
+
+    @staticmethod
+    def sammeln(rasters, sichtbar=False):
+
+        rxmin = float("inf")
+        rxmax = float("-inf")
+        rymin = float("inf")
+        rymax = float("-inf")
+
+        for r in rasters:
+            if sichtbar:
+                ext = ProfilAusdehnung.sichtbare_ausdehnung(r)
+            else:
+                ext = r.extent()
+            rxmin = min(rxmin, ext.xMinimum())
+            rxmax = max(rxmax, ext.xMaximum())
+            rymin = min(rymin, ext.yMinimum())
+            rymax = max(rymax, ext.yMaximum())
+
+        return rxmin, rxmax, rymin, rymax
 
         rxmin = float("inf")
         rxmax = float("-inf")
@@ -340,7 +472,9 @@ class ProfilAusdehnung:
         if not rasters:
             raise Exception("Keine Rasterlayer gefunden.")
 
-        rxmin, rxmax, rymin, rymax = ProfilAusdehnung.sammeln(rasters)
+        rxmin, rxmax, rymin, rymax = ProfilAusdehnung.sammeln(
+            rasters, sichtbar=(fenster is not None)
+        )
 
         if fenster is not None:
             if (
@@ -790,7 +924,7 @@ class RasterZeichner:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V1_1"
+    VERSION = "V1_2"
 
     def __init__(self, iface=None):
         self.iface = iface
