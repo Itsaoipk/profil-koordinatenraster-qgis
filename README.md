@@ -64,6 +64,7 @@
 ## Versionshistorie (Plugin)
 
 - **Plugin v1.0** – Menüeintrag unter Erweiterungen → ProfilKoordinatensystem → „Profil-Koordinatenraster zeichnen“, Kernlogik in `raster_logik.py` ausgelagert (Klassen aus V3.18)
+- **Plugin v1.5** – **Live-Vorschau im Bestätigungsdialog**: Während der Dialog offen ist, wird die Ausdehnung als rotes Rechteck auf der Karte angezeigt; Änderungen in den vier Feldern wandern sofort ins Rechteck – das Raster lässt sich visuell exakt justieren, OK übernimmt, Abbrechen verwirft
 - **Plugin v1.4** – **Bestätigungs-Dialog vor dem Zeichnen** im Fenster-Modus: zeigt das aufgezogene Fenster (Rubberband-Koordinaten) und die daraus berechnete Ausdehnung – alle vier Grenzwerte sind vor dem Zeichnen **von Hand korrigierbar** (OK zeichnet, Abbrechen verwirft). Damit lässt sich das Ergebnis exakt justieren und das Verhalten des Fenster-Schnitts ist vollständig nachvollziehbar
 - **Plugin v1.3** – Robustere Erkennung der sichtbaren Ausdehnung: die Bilddatei wird jetzt **direkt über GDAL** gelesen (statt über den QGIS-Block-Umweg, der bei manchen Bildern stillschweigend die volle Ausdehnung lieferte); der Abschlussdialog zeigt die **verwendete Ausdehnung als Diagnose** (inkl. Hinweis, ob der weiße Rand tatsächlich übersprungen wurde)
 - **Plugin v1.2** – Fenster-Schnitt berücksichtigt die **sichtbare Ausdehnung** der Orthobilder: Der weiße Rand (vom Ortho-Import nur darstellungsmäßig transparent gesetzt) wird übergangen – das Raster schmiegt sich eng ans sichtbare Profil, „Alpha lässt sich nicht ausschneiden“ ist gelöst

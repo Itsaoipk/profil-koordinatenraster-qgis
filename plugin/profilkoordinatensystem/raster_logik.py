@@ -253,11 +253,22 @@ class RasterAuswahlDialog:
 
 
     @staticmethod
-    def ausdehnung_bestaetigen(ausdehnung, fenster, sichtbar):
+    def ausdehnung_bestaetigen(ausdehnung, fenster, sichtbar, canvas=None):
         """Zeigt das aufgezogene Fenster und die daraus berechnete
         Ausdehnung (Schnitt mit den sichtbaren Pixeln) vor dem
         Zeichnen an. Alle vier Werte sind korrigierbar; OK zeichnet,
-        Abbrechen verwirft den Durchlauf."""
+        Abbrechen verwirft den Durchlauf.
+
+        Ist ein Canvas uebergeben, wird die Ausdehnung als rotes
+        Rechteck live auf der Karte angezeigt (Vorschau); Aenderungen
+        in den Feldern wandern sofort ins Rechteck."""
+
+        vorschau = None
+        if canvas is not None:
+            vorschau = QgsRubberBand(canvas, QgsWkbTypes.PolygonGeometry)
+            vorschau.setColor(QColor(255, 0, 0, 60))
+            vorschau.setStrokeColor(QColor(255, 0, 0, 200))
+            vorschau.setWidth(2)
 
         dialog = QDialog(None)
         dialog.setWindowTitle("Koord_Raster_Fenster: Ausdehnung bestätigen")
@@ -281,6 +292,26 @@ class RasterAuswahlDialog:
             + "):"
         ))
 
+        def vorschau_aktualisieren():
+
+            if vorschau is None:
+                return
+
+            vorschau.reset(QgsWkbTypes.PolygonGeometry)
+            vorschau.addPoint(QgsPointXY(
+                felder["rxmin"].value(), felder["rymin"].value()
+            ))
+            vorschau.addPoint(QgsPointXY(
+                felder["rxmax"].value(), felder["rymin"].value()
+            ))
+            vorschau.addPoint(QgsPointXY(
+                felder["rxmax"].value(), felder["rymax"].value()
+            ))
+            vorschau.addPoint(QgsPointXY(
+                felder["rxmin"].value(), felder["rymax"].value()
+            ))
+            canvas.refresh()
+
         felder = {}
         for schluessel, titel in [
             ("rxmin", "X-Minimum"),
@@ -293,6 +324,7 @@ class RasterAuswahlDialog:
             feld.setDecimals(3)
             feld.setRange(-1000000000.0, 1000000000.0)
             feld.setValue(ausdehnung[schluessel])
+            feld.valueChanged.connect(vorschau_aktualisieren)
             layout.addWidget(feld)
             felder[schluessel] = feld
 
@@ -306,13 +338,20 @@ class RasterAuswahlDialog:
 
         dialog.resize(360, 480)
 
-        if dialog.exec_() != QDialog.Accepted:
-            return None
+        vorschau_aktualisieren()
 
-        ergebnis = dict(ausdehnung)
-        for schluessel, feld in felder.items():
-            ergebnis[schluessel] = feld.value()
-        ergebnis["sichtbar"] = sichtbar
+        ergebnis = None
+        if dialog.exec_() == QDialog.Accepted:
+            ergebnis = dict(ausdehnung)
+            for schluessel, feld in felder.items():
+                ergebnis[schluessel] = feld.value()
+            ergebnis["sichtbar"] = sichtbar
+
+        if vorschau is not None:
+            canvas.scene().removeItem(vorschau)
+
+        if ergebnis is None:
+            return None
 
         if (
             ergebnis["rxmin"] >= ergebnis["rxmax"]
@@ -1032,7 +1071,7 @@ class RasterZeichner:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V1_4"
+    VERSION = "V1_5"
 
     def __init__(self, iface=None):
         self.iface = iface
@@ -1180,7 +1219,8 @@ class ProfilKoordinatensystem:
         sichtbar = ausdehnung.pop("sichtbar", False)
 
         ausdehnung = RasterAuswahlDialog.ausdehnung_bestaetigen(
-            ausdehnung, fenster, sichtbar
+            ausdehnung, fenster, sichtbar,
+            canvas=self.iface.mapCanvas() if self.iface else None
         )
         if ausdehnung is None:
             return
