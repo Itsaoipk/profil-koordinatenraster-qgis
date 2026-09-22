@@ -1,0 +1,15 @@
+[general]
+name=ProfilKoordinatensystem
+description=Zeichnet automatisch ein Koordinatenraster (Achsen, Ticks, Sub-Ticks, Kreuzraster, Beschriftungen) über alle Rasterlayer im QGIS-Projekt. Entwickelt für Längsprofile aus PhoToPlan/AutoCAD-Importen. Schriftgrößen nach DIN 6776/ISO 3098 (2,5 mm / 3,5 mm bei 1:20), maßstabsproportional skalierend.
+version=1.0
+qgisMinimumVersion=3.10
+author=Itsaoipk
+email=itsaoipk@example.com
+about=Zeichnet ein vollständiges Koordinatenraster für Profile: Achsen (schwarz, 0,1 mm), Ticks und Sub-Ticks, Kreuzraster (0,5/1 m wählbar), Koordinatenbeschriftung (2,5 mm bei 1:20), Achsentitel "Meter" und "Höhe [mNHN]" (3,5 mm fett). Alle Schriftgrößen und Versätze skalieren mit dem Layout-Maßstab mit (Referenz 1:20). Ein künftiges Schwester-Plugin für Flächen-Koordinatenraster ist vorbereitet.
+tracker=https://github.com/Itsaoipk/profil-koordinatenraster-qgis/issues
+repoUrl=https://github.com/Itsaoipk/profil-koordinatenraster-qgis
+tags=raster,vermessung,profil,koordinatenraster,beschriftung,layout
+category=Raster
+icon=
+experimental=True
+deprecated=False
