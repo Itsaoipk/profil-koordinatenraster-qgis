@@ -331,6 +331,7 @@ class RasterAuswahlDialog:
             feld = QDoubleSpinBox(dialog)
             feld.setDecimals(3)
             feld.setRange(-1000000000.0, 1000000000.0)
+            feld.setSingleStep(0.01)
             feld.setValue(ausdehnung[schluessel])
             feld.valueChanged.connect(vorschau_aktualisieren)
             layout.addWidget(feld)
