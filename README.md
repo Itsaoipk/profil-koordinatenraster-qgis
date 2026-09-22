@@ -64,4 +64,5 @@
 ## Versionshistorie (Plugin)
 
 - **Plugin v1.0** – Menüeintrag unter Erweiterungen → ProfilKoordinatensystem → „Profil-Koordinatenraster zeichnen“, Kernlogik in `raster_logik.py` ausgelagert (Klassen aus V3.18)
+- **Plugin v1.2** – Fenster-Schnitt berücksichtigt die **sichtbare Ausdehnung** der Orthobilder: Der weiße Rand (vom Ortho-Import nur darstellungsmäßig transparent gesetzt) wird übergangen – das Raster schmiegt sich eng ans sichtbare Profil, „Alpha lässt sich nicht ausschneiden“ ist gelöst
 - **Plugin v1.1** – **Fenster-Modus „Koord_Raster_Fenster“**: Orthobilder eines Profils per Checkbox auswählen, Layergruppe benennen, Fenster wie in AutoCAD aufziehen; das Fenster wird mit der Gesamt-Ausdehnung der gewählten Orthobilder geschnitten (Raster schmiegt sich ans Profil). Damit lassen sich Profilserien (Grabung) mit je eigenem Raster und eigener X-Nummerierung ab Profilbeginn zeichnen.
