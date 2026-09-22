@@ -1,7 +1,7 @@
 [general]
 name=ProfilKoordinatensystem
 description=Zeichnet automatisch ein Koordinatenraster (Achsen, Ticks, Sub-Ticks, Kreuzraster, Beschriftungen) über alle Rasterlayer im QGIS-Projekt. Entwickelt für Längsprofile aus PhoToPlan/AutoCAD-Importen. Schriftgrößen nach DIN 6776/ISO 3098 (2,5 mm / 3,5 mm bei 1:20), maßstabsproportional skalierend.
-version=1.0
+version=1.1
 qgisMinimumVersion=3.10
 author=Itsaoipk
 email=itsaoipk@example.com
