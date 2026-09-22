@@ -441,6 +441,11 @@ class ProfilAusdehnung:
         GDAL aus der Bilddatei (robust gegen Block- und
         Datentyp-Eigenheiten des QGIS-Data-Providers).
 
+        Wichtig: Das Pixel-zu-Koordinate-Mapping kommt aus der
+        QGIS-Layer-Ausdehnung, NICHT aus dem GDAL-GeoTransform. Bei
+        BMP (+ .bpw-Worldfile) kennt GDAL die Georeferenz naemlich
+        nicht, QGIS sehr wohl (Worldfile wird beim Laden gelesen).
+
         Fallback: die volle Layer-Ausdehnung, wenn die Datei nicht
         gelesen werden kann.
         """
@@ -471,12 +476,13 @@ class ProfilAusdehnung:
             if breite <= 0 or hoehe <= 0:
                 return ext
 
-            gt = ds.GetGeoTransform()
-            if not gt or len(gt) != 6:
+            lay_breite = raster.width()
+            lay_hoehe = raster.height()
+            if lay_breite != breite or lay_hoehe != hoehe:
                 return ext
 
-            px_breite = gt[1]
-            px_hoehe = abs(gt[5])
+            px_breite = ext.width() / breite
+            px_hoehe = ext.height() / hoehe
 
             baender = [1, 2, 3] if ds.RasterCount >= 3 else [1]
 
@@ -544,14 +550,11 @@ class ProfilAusdehnung:
             if max_spalte < 0 or max_zeile < 0:
                 return ext
 
-            x0 = gt[0]
-            y0 = gt[3]
-
             return QgsRectangle(
-                x0 + min_spalte * px_breite,
-                y0 - (max_zeile + 1) * px_hoehe,
-                x0 + (max_spalte + 1) * px_breite,
-                y0 - min_zeile * px_hoehe
+                ext.xMinimum() + min_spalte * px_breite,
+                ext.yMaximum() - (max_zeile + 1) * px_hoehe,
+                ext.xMinimum() + (max_spalte + 1) * px_breite,
+                ext.yMaximum() - min_zeile * px_hoehe
             )
         finally:
             ds = None
@@ -1071,7 +1074,7 @@ class RasterZeichner:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V1_5"
+    VERSION = "V1_6"
 
     def __init__(self, iface=None):
         self.iface = iface
