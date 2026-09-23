@@ -246,7 +246,7 @@ class RasterAuswahlDialog:
         if not gruppen_name:
             gruppen_name = "Koordinatenraster Profil"
 
-        return gewaehlt, gruppen_name, True
+        return gewaehlt, gruppen_name
 
 
 
