@@ -14,6 +14,7 @@ Modi:
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QDoubleSpinBox,
+    QGridLayout,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -1087,10 +1088,182 @@ class RasterZeichner:
         return layer
 
 
+class RasterNachjustageDialog:
+    """Live-Nachjustage des bereits gezeichneten Koordinatenrasters.
+
+    Ablauf: Das Raster wird automatisch gezeichnet (wie immer). Danach
+    fragt ein Fenster 'Passt so oder anpassen?'. Bei 'Anpassen' oeffnet
+    sich ein Dialog mit cm-Versatz-Feldern (links/rechts/oben/unten)
+    und absoluten Grenzwerten (X-Min/Max, Y-Min/Max). Jede Aenderung
+    zeichnet das echte Koordinatenraster sofort neu - die Verschiebung
+    ist live am Raster sichtbar (Mikedrop-Feature)."""
+
+    @staticmethod
+    def frage():
+        box = QMessageBox()
+        box.setWindowTitle("Koordinatenraster")
+        box.setText("Das Koordinatenraster wurde gezeichnet.")
+        box.setInformativeText("Passt die Platzierung so?")
+        btn_ok = box.addButton("Passt so", QMessageBox.AcceptRole)
+        btn_anpassen = box.addButton("Anpassen", QMessageBox.ActionRole)
+        box.exec_()
+        return box.clickedButton() is btn_anpassen
+
+    @staticmethod
+    def nachjustieren(ausdehnung, zeichnen_callback):
+        """Oeffnet den Anpassungs-Dialog. Zurueck: die finale
+        Ausdehnung (bei Abbrecher die urspruengliche)."""
+
+        basis = {
+            "rxmin": ausdehnung["rxmin"],
+            "rxmax": ausdehnung["rxmax"],
+            "rymin": ausdehnung["rymin"],
+            "rymax": ausdehnung["rymax"]
+        }
+
+        dialog = QDialog(None)
+        dialog.setWindowTitle("Koordinatenraster anpassen")
+
+        layout = QVBoxLayout(dialog)
+
+        layout.addWidget(QLabel(
+            "Verschieben [cm] - Pfeiltasten = 1 cm pro Schritt:"
+        ))
+
+        versatz_grid = QGridLayout()
+        versatz = {}
+
+        for titel, schluessel in [
+            ("nach links", "links"),
+            ("nach rechts", "rechts"),
+            ("nach oben", "oben"),
+            ("nach unten", "unten")
+        ]:
+            feld = QDoubleSpinBox(dialog)
+            feld.setDecimals(1)
+            feld.setRange(-10000.0, 10000.0)
+            feld.setSingleStep(1.0)
+            feld.setValue(0.0)
+            feld.setSuffix(" cm")
+            versatz_grid.addWidget(QLabel(titel + ":"), len(versatz), 0)
+            versatz_grid.addWidget(feld, len(versatz), 1)
+            versatz[schluessel] = feld
+
+        layout.addLayout(versatz_grid)
+
+        layout.addWidget(QLabel(
+            "Ausdehnung [m] (absolut, 1-cm-Schritte):"
+        ))
+
+        werte_grid = QGridLayout()
+        felder = {}
+
+        for schluessel, titel in [
+            ("rxmin", "X-Minimum"),
+            ("rxmax", "X-Maximum"),
+            ("rymin", "Y-Minimum"),
+            ("rymax", "Y-Maximum")
+        ]:
+            feld = QDoubleSpinBox(dialog)
+            feld.setDecimals(3)
+            feld.setRange(-1000000000.0, 1000000000.0)
+            feld.setSingleStep(0.01)
+            feld.setValue(ausdehnung[schluessel])
+            werte_grid.addWidget(QLabel(titel + ":"), len(felder), 0)
+            werte_grid.addWidget(feld, len(felder), 1)
+            felder[schluessel] = feld
+
+        layout.addLayout(werte_grid)
+
+        button = QDialogButtonBox(
+            QDialogButtonBox.Ok | QDialogButtonBox.Cancel,
+            parent=dialog
+        )
+        button.accepted.connect(dialog.accept)
+        button.rejected.connect(dialog.reject)
+        layout.addWidget(button)
+
+        dialog.resize(380, 420)
+
+        def neu_zeichnen():
+
+            aktuell = dict(ausdehnung)
+            aktuell["rxmin"] = felder["rxmin"].value()
+            aktuell["rxmax"] = felder["rxmax"].value()
+            aktuell["rymin"] = felder["rymin"].value()
+            aktuell["rymax"] = felder["rymax"].value()
+
+            if (
+                aktuell["rxmin"] >= aktuell["rxmax"]
+                or aktuell["rymin"] >= aktuell["rymax"]
+            ):
+                return
+
+            zeichnen_callback(aktuell)
+
+        def versatz_anwenden(schluessel, delta_x, delta_y):
+
+            feld = versatz[schluessel]
+            wert = feld.value()
+
+            feld.blockSignals(True)
+            feld.setValue(0.0)
+            feld.blockSignals(False)
+
+            if abs(wert) < 0.0001:
+                return
+
+            verschiebung = wert / 100.0
+
+            if delta_x != 0:
+                felder["rxmin"].setValue(
+                    felder["rxmin"].value() + verschiebung * delta_x
+                )
+                felder["rxmax"].setValue(
+                    felder["rxmax"].value() + verschiebung * delta_x
+                )
+            if delta_y != 0:
+                felder["rymin"].setValue(
+                    felder["rymin"].value() + verschiebung * delta_y
+                )
+                felder["rymax"].setValue(
+                    felder["rymax"].value() + verschiebung * delta_y
+                )
+
+        versatz["links"].valueChanged.connect(
+            lambda _: versatz_anwenden("links", -1, 0)
+        )
+        versatz["rechts"].valueChanged.connect(
+            lambda _: versatz_anwenden("rechts", 1, 0)
+        )
+        versatz["oben"].valueChanged.connect(
+            lambda _: versatz_anwenden("oben", 0, 1)
+        )
+        versatz["unten"].valueChanged.connect(
+            lambda _: versatz_anwenden("unten", 0, -1)
+        )
+
+        for feld in felder.values():
+            feld.valueChanged.connect(lambda _: neu_zeichnen())
+
+        ergebnis = None
+        if dialog.exec_() == QDialog.Accepted:
+            ergebnis = dict(ausdehnung)
+            ergebnis["rxmin"] = felder["rxmin"].value()
+            ergebnis["rxmax"] = felder["rxmax"].value()
+            ergebnis["rymin"] = felder["rymin"].value()
+            ergebnis["rymax"] = felder["rymax"].value()
+        else:
+            for schluessel, wert in basis.items():
+                felder[schluessel].setValue(wert)
+
+        return ergebnis
+
+
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V1_8"
+    VERSION = "V1_9"
 
     def __init__(self, iface=None):
         self.iface = iface
@@ -1151,6 +1324,13 @@ class ProfilKoordinatensystem:
         }
 
     def zeichnen(self, ausdehnung, parameter, gruppen_name):
+
+        root = QgsProject.instance().layerTreeRoot()
+        alte_gruppe = root.findGroup(gruppen_name)
+        if alte_gruppe is not None:
+            for layer in alte_gruppe.findLayers():
+                QgsProject.instance().removeMapLayer(layer.layer().id())
+            root.removeChildNode(alte_gruppe)
 
         zeichner = RasterZeichner(ausdehnung, parameter, gruppen_name)
 
@@ -1220,7 +1400,23 @@ class ProfilKoordinatensystem:
 
         self.zeichnen(ausdehnung, parameter, "Koordinatenraster Profil")
 
+        ausdehnung = self.nachjustage_anbieten(
+            ausdehnung, parameter, "Koordinatenraster Profil"
+        )
+
         self.meldung_zeigen(ausdehnung, parameter)
+
+    def nachjustage_anbieten(self, ausdehnung, parameter, gruppen_name):
+
+        if not RasterNachjustageDialog.frage():
+            return ausdehnung
+
+        return RasterNachjustageDialog.nachjustieren(
+            ausdehnung,
+            lambda neu: self.zeichnen(
+                neu, parameter, gruppen_name
+            )
+        )
 
     def ausfuehren_fenster(self):
 
@@ -1238,23 +1434,15 @@ class ProfilKoordinatensystem:
             rasters, fenster, sichtbar_erzwingen=auto
         )
 
-        sichtbar = ausdehnung.pop("sichtbar", False)
-
-        ausdehnung = RasterAuswahlDialog.ausdehnung_bestaetigen(
-            ausdehnung, fenster, sichtbar,
-            canvas=self.iface.mapCanvas() if self.iface else None
-        )
-        if ausdehnung is None:
-            return
-
-        sichtbar = ausdehnung.pop("sichtbar", False)
+        ausdehnung.pop("sichtbar", None)
 
         self.zeichnen(ausdehnung, parameter, gruppen_name)
 
-        self.meldung_zeigen(
-            ausdehnung, parameter,
-            fenster=fenster, sichtbar=sichtbar
+        ausdehnung = self.nachjustage_anbieten(
+            ausdehnung, parameter, gruppen_name
         )
+
+        self.meldung_zeigen(ausdehnung, parameter)
 
     def fenster_aufziehen(self):
 
