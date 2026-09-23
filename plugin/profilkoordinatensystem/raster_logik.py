@@ -15,6 +15,7 @@ from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QDoubleSpinBox,
     QGridLayout,
+    QPushButton,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -58,6 +59,7 @@ from qgis.PyQt.QtGui import (
 
 from qgis.PyQt.QtCore import (
     QEventLoop,
+    QTimer,
     Qt,
     QVariant
 )
@@ -228,13 +230,6 @@ class RasterAuswahlDialog:
         name_feld = QLineEdit("Koordinatenraster Profil")
         layout.addWidget(name_feld)
 
-        layout.addWidget(QLabel("Modus:"))
-        auto_box = QCheckBox(
-            "Automatisch: sichtbare Ausdehnung der Orthobilder "
-            "verwenden (kein Fenster aufziehen)"
-        )
-        auto_box.setChecked(True)
-        layout.addWidget(auto_box)
 
         button = QDialogButtonBox(
             QDialogButtonBox.Ok | QDialogButtonBox.Cancel,
@@ -258,7 +253,7 @@ class RasterAuswahlDialog:
         if not gruppen_name:
             gruppen_name = "Koordinatenraster Profil"
 
-        return gewaehlt, gruppen_name, auto_box.isChecked()
+        return gewaehlt, gruppen_name, True
 
 
     @staticmethod
@@ -1127,29 +1122,77 @@ class RasterNachjustageDialog:
         layout = QVBoxLayout(dialog)
 
         layout.addWidget(QLabel(
-            "Verschieben [cm] - Pfeiltasten = 1 cm pro Schritt:"
+            "Verschieben (1 Klick = 1 cm, gedrückt halten = wiederholt):"
         ))
 
-        versatz_grid = QGridLayout()
-        versatz = {}
+        kreuz_grid = QGridLayout()
 
-        for titel, schluessel in [
-            ("nach links", "links"),
-            ("nach rechts", "rechts"),
-            ("nach oben", "oben"),
-            ("nach unten", "unten")
-        ]:
-            feld = QDoubleSpinBox(dialog)
-            feld.setDecimals(1)
-            feld.setRange(-10000.0, 10000.0)
-            feld.setSingleStep(1.0)
-            feld.setValue(0.0)
-            feld.setSuffix(" cm")
-            versatz_grid.addWidget(QLabel(titel + ":"), len(versatz), 0)
-            versatz_grid.addWidget(feld, len(versatz), 1)
-            versatz[schluessel] = feld
+        btn_oben = QPushButton("▲")
+        btn_oben.setToolTip("1 cm nach oben")
+        btn_unten = QPushButton("▼")
+        btn_unten.setToolTip("1 cm nach unten")
+        btn_links = QPushButton("◀")
+        btn_links.setToolTip("1 cm nach links")
+        btn_rechts = QPushButton("▶")
+        btn_rechts.setToolTip("1 cm nach rechts")
 
-        layout.addLayout(versatz_grid)
+        kreuz_grid.addWidget(btn_oben, 0, 1)
+        kreuz_grid.addWidget(btn_links, 1, 0)
+        kreuz_grid.addWidget(btn_rechts, 1, 2)
+        kreuz_grid.addWidget(btn_unten, 2, 1)
+
+        layout.addLayout(kreuz_grid)
+
+        def auto_wiederholung(button, callback):
+            timer = QtCore.QTimer(dialog)
+            timer.setInterval(100)
+            timer.timeout.connect(callback)
+            state = {"gedrückt": False}
+
+            def pressed():
+                state["gedrückt"] = True
+                callback()
+                timer.start()
+
+            def released():
+                state["gedrückt"] = False
+                timer.stop()
+
+            button.pressed.connect(pressed)
+            button.released.connect(released)
+
+        class VersatzAktionen:
+            def __init__(self):
+                self.delta_x = 0.0
+                self.delta_y = 0.0
+
+            def anwenden(self):
+                if self.delta_x != 0:
+                    felder["rxmin"].setValue(
+                        felder["rxmin"].value() + self.delta_x
+                    )
+                    felder["rxmax"].setValue(
+                        felder["rxmax"].value() + self.delta_x
+                    )
+                if self.delta_y != 0:
+                    felder["rymin"].setValue(
+                        felder["rymin"].value() + self.delta_y
+                    )
+                    felder["rymax"].setValue(
+                        felder["rymax"].value() + self.delta_y
+                    )
+
+        aktionen = VersatzAktionen()
+
+        def verschieben(dx, dy):
+            aktionen.delta_x = dx / 100.0
+            aktionen.delta_y = dy / 100.0
+            aktionen.anwenden()
+
+        auto_wiederholung(btn_links, lambda: verschieben(-1, 0))
+        auto_wiederholung(btn_rechts, lambda: verschieben(1, 0))
+        auto_wiederholung(btn_oben, lambda: verschieben(0, 1))
+        auto_wiederholung(btn_unten, lambda: verschieben(0, -1))
 
         layout.addWidget(QLabel(
             "Ausdehnung [m] (absolut, 1-cm-Schritte):"
@@ -1201,48 +1244,6 @@ class RasterNachjustageDialog:
 
             zeichnen_callback(aktuell)
 
-        def versatz_anwenden(schluessel, delta_x, delta_y):
-
-            feld = versatz[schluessel]
-            wert = feld.value()
-
-            feld.blockSignals(True)
-            feld.setValue(0.0)
-            feld.blockSignals(False)
-
-            if abs(wert) < 0.0001:
-                return
-
-            verschiebung = wert / 100.0
-
-            if delta_x != 0:
-                felder["rxmin"].setValue(
-                    felder["rxmin"].value() + verschiebung * delta_x
-                )
-                felder["rxmax"].setValue(
-                    felder["rxmax"].value() + verschiebung * delta_x
-                )
-            if delta_y != 0:
-                felder["rymin"].setValue(
-                    felder["rymin"].value() + verschiebung * delta_y
-                )
-                felder["rymax"].setValue(
-                    felder["rymax"].value() + verschiebung * delta_y
-                )
-
-        versatz["links"].valueChanged.connect(
-            lambda _: versatz_anwenden("links", -1, 0)
-        )
-        versatz["rechts"].valueChanged.connect(
-            lambda _: versatz_anwenden("rechts", 1, 0)
-        )
-        versatz["oben"].valueChanged.connect(
-            lambda _: versatz_anwenden("oben", 0, 1)
-        )
-        versatz["unten"].valueChanged.connect(
-            lambda _: versatz_anwenden("unten", 0, -1)
-        )
-
         for feld in felder.values():
             feld.valueChanged.connect(lambda _: neu_zeichnen())
 
@@ -1263,7 +1264,7 @@ class RasterNachjustageDialog:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V1_9"
+    VERSION = "V2_0"
 
     def __init__(self, iface=None):
         self.iface = iface
