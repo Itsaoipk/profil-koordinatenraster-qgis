@@ -3,12 +3,11 @@
 Zeichnet automatisch ein Koordinatenraster (Achsen, Ticks, Sub-Ticks,
 Kreuzraster, Beschriftungen) fuer Profile.
 
-Modi:
-- Klassisch: Gesamtausdehnung aller Rasterlayer im Projekt
-- Fenster-Modus (Koord_Raster_Fenster): Auswahl der Orthobilder eines
-  Profils, benannte Layergruppe, aufziehbares Fenster wie in AutoCAD.
-  Das Fenster wird mit der Gesamt-Ausdehnung der gewaehlten Orthobilder
-  geschnitten, damit sich das Raster sauber ans Profil anschmiegt.
+Zeichnet ein Koordinatenraster fuer die ausgewaehlten Orthobilder
+eines Profils: automatische Platzierung auf der sichtbaren Ausdehnung
+(Bildumfang minus weisser Rand), danach Live-Nachjustage per
+cm-Pfeilen oder absoluten Grenzwerten - jede Aenderung zeichnet das
+Raster sofort neu.
 """
 
 from qgis.PyQt.QtWidgets import (
@@ -47,18 +46,12 @@ from qgis.core import (
     QgsUnitTypes
 )
 
-from qgis.gui import (
-    QgsMapTool,
-    QgsRubberBand
-)
-
 from qgis.PyQt.QtGui import (
     QColor,
     QFont
 )
 
 from qgis.PyQt.QtCore import (
-    QEventLoop,
     QTimer,
     Qt,
     QVariant
@@ -213,7 +206,7 @@ class RasterAuswahlDialog:
             raise Exception("Keine Rasterlayer gefunden.")
 
         dialog = QDialog(None)
-        dialog.setWindowTitle("Koord_Raster_Fenster: Orthobilder wählen")
+        dialog.setWindowTitle("ProfilKoordinatensystem: Orthobilder wählen")
 
         layout = QVBoxLayout(dialog)
         layout.addWidget(QLabel(
@@ -255,171 +248,6 @@ class RasterAuswahlDialog:
 
         return gewaehlt, gruppen_name, True
 
-
-    @staticmethod
-    def ausdehnung_bestaetigen(ausdehnung, fenster, sichtbar, canvas=None):
-        """Zeigt das aufgezogene Fenster und die daraus berechnete
-        Ausdehnung (Schnitt mit den sichtbaren Pixeln) vor dem
-        Zeichnen an. Alle vier Werte sind korrigierbar; OK zeichnet,
-        Abbrechen verwirft den Durchlauf.
-
-        Ist ein Canvas uebergeben, wird die Ausdehnung als rotes
-        Rechteck live auf der Karte angezeigt (Vorschau); Aenderungen
-        in den Feldern wandern sofort ins Rechteck."""
-
-        vorschau = None
-        if canvas is not None:
-            vorschau = QgsRubberBand(canvas, QgsWkbTypes.PolygonGeometry)
-            vorschau.setColor(QColor(255, 0, 0, 60))
-            vorschau.setStrokeColor(QColor(255, 0, 0, 200))
-            vorschau.setWidth(2)
-
-        dialog = QDialog(None)
-        dialog.setWindowTitle("Koord_Raster_Fenster: Ausdehnung bestätigen")
-
-        layout = QVBoxLayout(dialog)
-
-        if fenster is not None:
-            layout.addWidget(QLabel(
-                "Aufgezogenes Fenster (Rubberband):"
-            ))
-            layout.addWidget(QLabel(
-                "X: {:.3f} bis {:.3f}    Y: {:.3f} bis {:.3f}".format(
-                    fenster.xMinimum(), fenster.xMaximum(),
-                    fenster.yMinimum(), fenster.yMaximum()
-                )
-            ))
-        else:
-            layout.addWidget(QLabel(
-                "Modus: Automatisch (sichtbare Ausdehnung der "
-                "Orthobilder, kein Fenster aufgezogen)"
-            ))
-
-        layout.addWidget(QLabel(
-            "Berechnete Ausdehnung (Schnitt mit sichtbaren Pixeln"
-            + (", weißer Rand übersprungen" if sichtbar
-               else ", Fallback volle Ausdehnung!")
-            + "):"
-        ))
-
-        def vorschau_aktualisieren():
-
-            if vorschau is None:
-                return
-
-            vorschau.reset(QgsWkbTypes.PolygonGeometry)
-            vorschau.addPoint(QgsPointXY(
-                felder["rxmin"].value(), felder["rymin"].value()
-            ))
-            vorschau.addPoint(QgsPointXY(
-                felder["rxmax"].value(), felder["rymin"].value()
-            ))
-            vorschau.addPoint(QgsPointXY(
-                felder["rxmax"].value(), felder["rymax"].value()
-            ))
-            vorschau.addPoint(QgsPointXY(
-                felder["rxmin"].value(), felder["rymax"].value()
-            ))
-            canvas.refresh()
-
-        felder = {}
-        for schluessel, titel in [
-            ("rxmin", "X-Minimum"),
-            ("rxmax", "X-Maximum"),
-            ("rymin", "Y-Minimum"),
-            ("rymax", "Y-Maximum")
-        ]:
-            layout.addWidget(QLabel(titel + ":"))
-            feld = QDoubleSpinBox(dialog)
-            feld.setDecimals(3)
-            feld.setRange(-1000000000.0, 1000000000.0)
-            feld.setSingleStep(0.01)
-            feld.setValue(ausdehnung[schluessel])
-            feld.valueChanged.connect(vorschau_aktualisieren)
-            layout.addWidget(feld)
-            felder[schluessel] = feld
-
-        button = QDialogButtonBox(
-            QDialogButtonBox.Ok | QDialogButtonBox.Cancel,
-            parent=dialog
-        )
-        button.accepted.connect(dialog.accept)
-        button.rejected.connect(dialog.reject)
-        layout.addWidget(button)
-
-        dialog.resize(360, 480)
-
-        vorschau_aktualisieren()
-
-        ergebnis = None
-        if dialog.exec_() == QDialog.Accepted:
-            ergebnis = dict(ausdehnung)
-            for schluessel, feld in felder.items():
-                ergebnis[schluessel] = feld.value()
-            ergebnis["sichtbar"] = sichtbar
-
-        if vorschau is not None:
-            canvas.scene().removeItem(vorschau)
-
-        if ergebnis is None:
-            return None
-
-        if (
-            ergebnis["rxmin"] >= ergebnis["rxmax"]
-            or ergebnis["rymin"] >= ergebnis["rymax"]
-        ):
-            raise Exception(
-                "Ausdehnung ist ungueltig: Min muss kleiner als Max sein."
-            )
-
-        return ergebnis
-
-
-class FensterMapTool(QgsMapTool):
-    """Wie in AutoCAD: Rechteck-Fenster aufziehen, das die Raster-Ausdehnung
-    definiert. Das Fenster wird spaeter mit der Orthobild-Ausdehnung
-    geschnitten, kleinere Ungenauigkeiten beim Aufziehen sind unkritisch."""
-
-    def __init__(self, canvas, rueckruf):
-        super().__init__(canvas)
-        self.canvas = canvas
-        self.rueckruf = rueckruf
-        self.start_punkt = None
-        self.gummi = QgsRubberBand(self.canvas, QgsWkbTypes.LineGeometry)
-        self.gummi.setColor(QColor(255, 0, 0, 180))
-        self.gummi.setWidth(2)
-        self.setCursor(Qt.CrossCursor)
-
-    def canvasPressEvent(self, event):
-        self.start_punkt = self.toMapCoordinates(event.pos())
-
-    def canvasMoveEvent(self, event):
-        if self.start_punkt is None:
-            return
-        end_punkt = self.toMapCoordinates(event.pos())
-        self.gummi.reset(QgsWkbTypes.LineGeometry)
-        self.gummi.addPoint(self.start_punkt)
-        self.gummi.addPoint(QgsPointXY(end_punkt.x(), self.start_punkt.y()))
-        self.gummi.addPoint(end_punkt)
-        self.gummi.addPoint(QgsPointXY(self.start_punkt.x(), end_punkt.y()))
-        self.gummi.addPoint(self.start_punkt)
-
-    def canvasReleaseEvent(self, event):
-        if self.start_punkt is None:
-            return
-        end_punkt = self.toMapCoordinates(event.pos())
-        rechteck = QgsRectangle(self.start_punkt, end_punkt)
-        self.aufraeumen()
-        self.rueckruf(rechteck)
-
-    def aufraeumen(self):
-        self.canvas.scene().removeItem(self.gummi)
-        self.canvas.unsetMapTool(self)
-
-    def keyPressEvent(self, event):
-        if event.key() == Qt.Key_Escape:
-            self.aufraeumen()
-            self.rueckruf(None)
 
 
 class ProfilAusdehnung:
@@ -615,7 +443,7 @@ class ProfilAusdehnung:
         return rxmin, rxmax, rymin, rymax
 
     @staticmethod
-    def ermitteln(rasters=None, fenster=None, sichtbar_erzwingen=False):
+    def ermitteln(rasters=None, sichtbar_erzwingen=False):
 
         projekt_crs = QgsProject.instance().crs()
         crs_authid = projekt_crs.authid()
@@ -633,32 +461,8 @@ class ProfilAusdehnung:
             raise Exception("Keine Rasterlayer gefunden.")
 
         rxmin, rxmax, rymin, rymax, erkannt = ProfilAusdehnung.sammeln(
-            rasters,
-            sichtbar=(fenster is not None or sichtbar_erzwingen)
+            rasters, sichtbar=sichtbar_erzwingen
         )
-
-        if fenster is not None:
-            if (
-                fenster.xMaximum() <= rxmin
-                or fenster.xMinimum() >= rxmax
-                or fenster.yMaximum() <= rymin
-                or fenster.yMinimum() >= rymax
-            ):
-                raise Exception(
-                    "Das aufgezogene Fenster liegt außerhalb der "
-                    "ausgewählten Orthobilder."
-                )
-
-            rxmin = max(rxmin, fenster.xMinimum())
-            rxmax = min(rxmax, fenster.xMaximum())
-            rymin = max(rymin, fenster.yMinimum())
-            rymax = min(rymax, fenster.yMaximum())
-
-            if rxmin >= rxmax or rymin >= rymax:
-                raise Exception(
-                    "Das aufgezogene Fenster ist zu klein oder "
-                    "entartet (Breite/Höhe = 0)."
-                )
 
         profil_breite = rxmax - rxmin
         profil_hoehe = rymax - rymin
@@ -1144,7 +948,7 @@ class RasterNachjustageDialog:
         layout.addLayout(kreuz_grid)
 
         def auto_wiederholung(button, callback):
-            timer = QtCore.QTimer(dialog)
+            timer = QTimer(dialog)
             timer.setInterval(100)
             timer.timeout.connect(callback)
             state = {"gedrückt": False}
@@ -1264,7 +1068,7 @@ class RasterNachjustageDialog:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V2_0"
+    VERSION = "V2_1"
 
     def __init__(self, iface=None):
         self.iface = iface
@@ -1285,124 +1089,21 @@ class ProfilKoordinatensystem:
                 str(fehler)
             )
 
-    def run_fenster(self):
-        try:
-            self.ausfuehren_fenster()
-        except Exception as fehler:
-            QMessageBox.critical(
-                None,
-                "ProfilKoordinatensystem",
-                str(fehler)
-            )
-
-    def parameter_lesen(self):
-
-        x_step, sub_tick_x, y_step, sub_tick_y = (
-            RasterParameterDialog.abfragen()
-        )
-
-        if sub_tick_x >= x_step:
-            raise Exception(
-                "X Sub-Tick-Intervall muss kleiner als Raster X sein."
-            )
-
-        if sub_tick_y >= y_step:
-            raise Exception(
-                "Y Sub-Tick-Intervall muss kleiner als Raster Y sein."
-            )
-
-        kreuz_abstand_x, kreuz_abstand_y = (
-            RasterParameterDialog.kreuzraster_abfragen()
-        )
-
-        return {
-            "x_step": x_step,
-            "sub_tick_x": sub_tick_x,
-            "y_step": y_step,
-            "sub_tick_y": sub_tick_y,
-            "kreuz_abstand_x": kreuz_abstand_x,
-            "kreuz_abstand_y": kreuz_abstand_y
-        }
-
-    def zeichnen(self, ausdehnung, parameter, gruppen_name):
-
-        root = QgsProject.instance().layerTreeRoot()
-        alte_gruppe = root.findGroup(gruppen_name)
-        if alte_gruppe is not None:
-            for layer in alte_gruppe.findLayers():
-                QgsProject.instance().removeMapLayer(layer.layer().id())
-            root.removeChildNode(alte_gruppe)
-
-        zeichner = RasterZeichner(ausdehnung, parameter, gruppen_name)
-
-        achsen = zeichner.achsen_layer()
-        zeichner.ticks_layer()
-        zeichner.kreuze_layer()
-        zeichner.x_beschriftung_layer()
-        zeichner.y_beschriftung_layer()
-        zeichner.x_achsen_titel_layer()
-        zeichner.y_achsen_titel_layer()
-
-        if self.iface is not None:
-            self.iface.setActiveLayer(achsen)
-            self.iface.zoomToActiveLayer()
-
-        return achsen
-
-    def meldung_zeigen(self, ausdehnung, parameter, fenster=None, sichtbar=False):
-
-        msg = (
-            "ProfilKoordinatensystem {}\n\n".format(self.VERSION)
-            + "Feste Styling-Werte:\n"
-            "- Achsen, Ticks, Sub-Ticks: Schwarz, 0,1 mm\n"
-            "- Koordinatenbeschriftung: 2,5 mm bei 1:20 (DIN-Konvention)\n"
-            "- Achsenbeschriftung: 3,5 mm bei 1:20, fett\n"
-            "- Schrift und Versatz skalieren mit dem Ma\u00dfstab mit\n\n"
-            "Raster X: {} m (Sub-Ticks: {:.2f} m)\n".format(
-                parameter["x_step"], parameter["sub_tick_x"]
-            )
-            + "Raster Y: {} m (Sub-Ticks: {:.2f} m)\n\n".format(
-                parameter["y_step"], parameter["sub_tick_y"]
-            )
-            + "KBS: {}\n\n".format(ausdehnung["crs_authid"])
-        )
-
-        if fenster is not None:
-            msg += (
-                "Verwendete Ausdehnung (Diagnose):\n"
-                "X: {:.3f} bis {:.3f}\n".format(
-                    ausdehnung["rxmin"], ausdehnung["rxmax"]
-                )
-                + "Y: {:.3f} bis {:.3f}\n".format(
-                    ausdehnung["rymin"], ausdehnung["rymax"]
-                )
-            )
-            if sichtbar:
-                msg += (
-                    "Weißer Rand: uebersprungen "
-                    "(sichtbare Pixel verwendet)\n"
-                )
-            else:
-                msg += (
-                    "Weißer Rand: NICHT uebersprungen "
-                    "(Fallback auf volle Ausdehnung!)\n"
-                )
-
-        QMessageBox.information(
-            None,
-            "ProfilKoordinatensystem " + self.VERSION,
-            msg
-        )
-
     def ausfuehren(self):
 
-        ausdehnung = ProfilAusdehnung.ermitteln()
+        rasters, gruppen_name = RasterAuswahlDialog.abfragen()
+
         parameter = self.parameter_lesen()
 
-        self.zeichnen(ausdehnung, parameter, "Koordinatenraster Profil")
+        ausdehnung = ProfilAusdehnung.ermitteln(
+            rasters, sichtbar_erzwingen=True
+        )
+        ausdehnung.pop("sichtbar", None)
+
+        self.zeichnen(ausdehnung, parameter, gruppen_name)
 
         ausdehnung = self.nachjustage_anbieten(
-            ausdehnung, parameter, "Koordinatenraster Profil"
+            ausdehnung, parameter, gruppen_name
         )
 
         self.meldung_zeigen(ausdehnung, parameter)
@@ -1419,54 +1120,6 @@ class ProfilKoordinatensystem:
             )
         )
 
-    def ausfuehren_fenster(self):
-
-        rasters, gruppen_name, auto = RasterAuswahlDialog.abfragen()
-
-        parameter = self.parameter_lesen()
-
-        fenster = None
-        if not auto:
-            fenster = self.fenster_aufziehen()
-            if fenster is None:
-                return
-
-        ausdehnung = ProfilAusdehnung.ermitteln(
-            rasters, fenster, sichtbar_erzwingen=auto
-        )
-
-        ausdehnung.pop("sichtbar", None)
-
-        self.zeichnen(ausdehnung, parameter, gruppen_name)
-
-        ausdehnung = self.nachjustage_anbieten(
-            ausdehnung, parameter, gruppen_name
-        )
-
-        self.meldung_zeigen(ausdehnung, parameter)
-
-    def fenster_aufziehen(self):
-
-        if self.iface is None:
-            raise Exception(
-                "Fenster-Modus ben\u00f6tigt die QGIS-Kartenansicht (iface)."
-            )
-
-        canvas = self.iface.mapCanvas()
-
-        ergebnis = {"rechteck": None}
-        schleife = QEventLoop()
-
-        def rueckruf(rechteck):
-            ergebnis["rechteck"] = rechteck
-            schleife.quit()
-
-        werkzeug = FensterMapTool(canvas, rueckruf)
-        canvas.setMapTool(werkzeug)
-
-        schleife.exec_()
-
-        return ergebnis["rechteck"]
 
 
 
