@@ -1089,6 +1089,89 @@ class ProfilKoordinatensystem:
                 str(fehler)
             )
 
+    def parameter_lesen(self):
+
+        x_step, sub_tick_x, y_step, sub_tick_y = (
+            RasterParameterDialog.abfragen()
+        )
+
+        if sub_tick_x >= x_step:
+            raise Exception(
+                "X Sub-Tick-Intervall muss kleiner als Raster X sein."
+            )
+        if sub_tick_y >= y_step:
+            raise Exception(
+                "Y Sub-Tick-Intervall muss kleiner als Raster Y sein."
+            )
+
+        kreuz_abstand_x, kreuz_abstand_y = (
+            RasterParameterDialog.kreuzraster_abfragen()
+        )
+
+        return {
+            "x_step": x_step,
+            "sub_tick_x": sub_tick_x,
+            "y_step": y_step,
+            "sub_tick_y": sub_tick_y,
+            "kreuz_abstand_x": kreuz_abstand_x,
+            "kreuz_abstand_y": kreuz_abstand_y
+        }
+
+    def zeichnen(self, ausdehnung, parameter, gruppen_name):
+
+        root = QgsProject.instance().layerTreeRoot()
+        alte_gruppe = root.findGroup(gruppen_name)
+        if alte_gruppe is not None:
+            for layer in alte_gruppe.findLayers():
+                QgsProject.instance().removeMapLayer(layer.layer().id())
+            root.removeChildNode(alte_gruppe)
+
+        zeichner = RasterZeichner(ausdehnung, parameter, gruppen_name)
+        achsen = zeichner.achsen_layer()
+        zeichner.ticks_layer()
+        zeichner.kreuze_layer()
+        zeichner.x_beschriftung_layer()
+        zeichner.y_beschriftung_layer()
+        zeichner.x_achsen_titel_layer()
+        zeichner.y_achsen_titel_layer()
+
+        if self.iface is not None:
+            self.iface.setActiveLayer(achsen)
+            self.iface.zoomToActiveLayer()
+
+        return achsen
+
+    def meldung_zeigen(self, ausdehnung, parameter):
+
+        msg = (
+            "ProfilKoordinatensystem {}\n\n".format(self.VERSION)
+            + "Feste Styling-Werte:\n"
+            "- Achsen, Ticks, Sub-Ticks: Schwarz, 0,1 mm\n"
+            "- Koordinatenbeschriftung: 2,5 mm bei 1:20 (DIN-Konvention)\n"
+            "- Achsenbeschriftung: 3,5 mm bei 1:20, fett\n"
+            "- Schrift und Versatz skalieren mit dem Massstab mit\n\n"
+            "Raster X: {} m (Sub-Ticks: {:.2f} m)\n".format(
+                parameter["x_step"], parameter["sub_tick_x"]
+            )
+            + "Raster Y: {} m (Sub-Ticks: {:.2f} m)\n\n".format(
+                parameter["y_step"], parameter["sub_tick_y"]
+            )
+            + "KBS: {}\n\n".format(ausdehnung["crs_authid"])
+            + "Ausdehnung:\n"
+            "X: {:.3f} bis {:.3f}\n".format(
+                ausdehnung["rxmin"], ausdehnung["rxmax"]
+            )
+            + "Y: {:.3f} bis {:.3f}".format(
+                ausdehnung["rymin"], ausdehnung["rymax"]
+            )
+        )
+
+        QMessageBox.information(
+            None,
+            "ProfilKoordinatensystem " + self.VERSION,
+            msg
+        )
+
     def ausfuehren(self):
 
         rasters, gruppen_name = RasterAuswahlDialog.abfragen()
