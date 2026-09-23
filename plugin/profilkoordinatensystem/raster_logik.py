@@ -283,15 +283,21 @@ class RasterAuswahlDialog:
 
         layout = QVBoxLayout(dialog)
 
-        layout.addWidget(QLabel(
-            "Aufgezogenes Fenster (Rubberband):"
-        ))
-        layout.addWidget(QLabel(
-            "X: {:.3f} bis {:.3f}    Y: {:.3f} bis {:.3f}".format(
-                fenster.xMinimum(), fenster.xMaximum(),
-                fenster.yMinimum(), fenster.yMaximum()
-            )
-        ))
+        if fenster is not None:
+            layout.addWidget(QLabel(
+                "Aufgezogenes Fenster (Rubberband):"
+            ))
+            layout.addWidget(QLabel(
+                "X: {:.3f} bis {:.3f}    Y: {:.3f} bis {:.3f}".format(
+                    fenster.xMinimum(), fenster.xMaximum(),
+                    fenster.yMinimum(), fenster.yMaximum()
+                )
+            ))
+        else:
+            layout.addWidget(QLabel(
+                "Modus: Automatisch (sichtbare Ausdehnung der "
+                "Orthobilder, kein Fenster aufgezogen)"
+            ))
 
         layout.addWidget(QLabel(
             "Berechnete Ausdehnung (Schnitt mit sichtbaren Pixeln"
@@ -1084,7 +1090,7 @@ class RasterZeichner:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V1_7"
+    VERSION = "V1_8"
 
     def __init__(self, iface=None):
         self.iface = iface
