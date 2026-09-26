@@ -746,7 +746,11 @@ class RasterZeichner:
         settings.duplicateLabels = False
 
         engine = QgsProject.instance().labelingEngineSettings()
-        engine.setFlag(QgsLabelingEngineSettings.DrawAllLabels, True)
+        try:
+            flag = QgsLabelingEngineSettings.Flag.DrawAllLabels
+        except AttributeError:
+            flag = QgsLabelingEngineSettings.DrawAllLabels
+        engine.setFlag(flag, True)
 
         return settings
 
