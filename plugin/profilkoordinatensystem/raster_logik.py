@@ -560,17 +560,12 @@ class RasterZeichner:
         )
         provider = layer.dataProvider()
 
-        x_start = self.startwert_x()
-        y_start = self.startwert_y()
-        x_links = min(self.xmin, x_start)
-        y_unten = min(self.ymin, y_start)
-
         for typ, p1, p2 in [
             ("X-Achse",
-             QgsPointXY(x_links, self.ymin),
+             QgsPointXY(self.xmin, self.ymin),
              QgsPointXY(self.xmax, self.ymin)),
             ("Y-Achse",
-             QgsPointXY(self.xmin, y_unten),
+             QgsPointXY(self.xmin, self.ymin),
              QgsPointXY(self.xmin, self.ymax))
         ]:
             feat = QgsFeature(layer.fields())
