@@ -40,7 +40,6 @@ from qgis.core import (
     QgsRectangle,
     QgsWkbTypes,
     QgsField,
-    QgsLabelingEngineSettings,
     QgsPalLayerSettings,
     QgsVectorLayerSimpleLabeling,
     QgsTextFormat,
@@ -744,13 +743,6 @@ class RasterZeichner:
         settings.distInMapUnits = False
         settings.allowUpsideDown = False
         settings.duplicateLabels = False
-
-        engine = QgsProject.instance().labelingEngineSettings()
-        try:
-            flag = QgsLabelingEngineSettings.Flag.DrawAllLabels
-        except AttributeError:
-            flag = QgsLabelingEngineSettings.DrawAllLabels
-        engine.setFlag(flag, True)
 
         return settings
 
