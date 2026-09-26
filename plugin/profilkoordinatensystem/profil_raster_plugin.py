@@ -1,4 +1,4 @@
-"""ProfilKoordinatensystem-Plugin (v2.2)
+"""ProfilKoordinatensystem-Plugin (v2.3)
 
 Menueeintrag unter Erweiterungen -> ProfilKoordinatensystem ->
 "Profil-Koordinatenraster zeichnen".
