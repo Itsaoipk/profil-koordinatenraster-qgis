@@ -1,4 +1,4 @@
-"""ProfilKoordinatensystem-Plugin (v1.1)
+"""ProfilKoordinatensystem-Plugin (v2.2)
 
 Zeichnet automatisch ein Koordinatenraster (Achsen, Ticks, Sub-Ticks,
 Kreuzraster, Beschriftungen) fuer Profile.
@@ -52,10 +52,20 @@ from qgis.PyQt.QtGui import (
 )
 
 from qgis.PyQt.QtCore import (
+    QEventLoop,
     QTimer,
     Qt,
     QVariant
 )
+
+
+def hauptfenster():
+    """Liefert das QGIS-Hauptfenster als Dialog-Parent (oder None im
+    Konsolen-Modus ohne iface), damit Dialoge es nicht verdecken."""
+    from qgis.utils import iface
+    if iface is None:
+        return None
+    return iface.mainWindow()
 
 
 # ------------------------------------------------
@@ -104,7 +114,7 @@ class RasterParameterDialog:
     @staticmethod
     def abfragen():
 
-        dialog = QDialog(None)
+        dialog = QDialog(hauptfenster())
         dialog.setWindowTitle("Raster-Abstände")
 
         layout = QVBoxLayout(dialog)
@@ -173,7 +183,7 @@ class RasterParameterDialog:
     def kreuzraster_abfragen():
 
         wahl, ok = QInputDialog.getItem(
-            None,
+            hauptfenster(),
             "Kreuzraster",
             "Abstand der Kreuze [m]:",
             ["0,5 x 0,5", "1 x 1"],
@@ -205,7 +215,7 @@ class RasterAuswahlDialog:
         if not rasters:
             raise Exception("Keine Rasterlayer gefunden.")
 
-        dialog = QDialog(None)
+        dialog = QDialog(hauptfenster())
         dialog.setWindowTitle("ProfilKoordinatensystem: Orthobilder wählen")
 
         layout = QVBoxLayout(dialog)
@@ -899,7 +909,7 @@ class RasterNachjustageDialog:
 
     @staticmethod
     def frage():
-        box = QMessageBox()
+        box = QMessageBox(hauptfenster())
         box.setWindowTitle("Koordinatenraster")
         box.setText("Das Koordinatenraster wurde gezeichnet.")
         box.setInformativeText("Passt die Platzierung so?")
@@ -920,7 +930,7 @@ class RasterNachjustageDialog:
             "rymax": ausdehnung["rymax"]
         }
 
-        dialog = QDialog(None)
+        dialog = QDialog(hauptfenster())
         dialog.setWindowTitle("Koordinatenraster anpassen")
 
         layout = QVBoxLayout(dialog)
@@ -1051,16 +1061,30 @@ class RasterNachjustageDialog:
         for feld in felder.values():
             feld.valueChanged.connect(lambda _: neu_zeichnen())
 
-        ergebnis = None
-        if dialog.exec_() == QDialog.Accepted:
-            ergebnis = dict(ausdehnung)
-            ergebnis["rxmin"] = felder["rxmin"].value()
-            ergebnis["rxmax"] = felder["rxmax"].value()
-            ergebnis["rymin"] = felder["rymin"].value()
-            ergebnis["rymax"] = felder["rymax"].value()
-        else:
+        dialog.setModal(False)
+        dialog.show()
+
+        schleife = QEventLoop(dialog)
+        dialog.finished.connect(lambda: schleife.quit())
+
+        button.accepted.connect(lambda: setattr(dialog, "ok", True))
+        button.rejected.connect(lambda: setattr(dialog, "ok", False))
+
+        dialog.ok = False
+        schleife.exec_()
+
+        ergebnis = dict(ausdehnung)
+        ergebnis["rxmin"] = felder["rxmin"].value()
+        ergebnis["rxmax"] = felder["rxmax"].value()
+        ergebnis["rymin"] = felder["rymin"].value()
+        ergebnis["rymax"] = felder["rymax"].value()
+        if not dialog.ok:
             for schluessel, wert in basis.items():
                 felder[schluessel].setValue(wert)
+            neu_zeichnen()
+            ergebnis = dict(ausdehnung)
+            for schluessel, wert in basis.items():
+                ergebnis[schluessel] = wert
 
         return ergebnis
 
@@ -1068,7 +1092,7 @@ class RasterNachjustageDialog:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V2_1"
+    VERSION = "V2_2"
 
     def __init__(self, iface=None):
         self.iface = iface
@@ -1084,7 +1108,7 @@ class ProfilKoordinatensystem:
             self.ausfuehren()
         except Exception as fehler:
             QMessageBox.critical(
-                None,
+                hauptfenster(),
                 "ProfilKoordinatensystem",
                 str(fehler)
             )
@@ -1135,11 +1159,29 @@ class ProfilKoordinatensystem:
         zeichner.x_achsen_titel_layer()
         zeichner.y_achsen_titel_layer()
 
-        if self.iface is not None:
-            self.iface.setActiveLayer(achsen)
-            self.iface.zoomToActiveLayer()
-
         return achsen
+
+    def einmal_zoomen(self, ausdehnung):
+        """Zoomt EINMAL auf das komplette Koordinatenraster (inklusive
+        Achsen-Offsets), damit das Profil mit Beschriftung sichtbar ist.
+        Nicht bei jedem Neuzeichnen (Live-Nachjustage) - der Nutzer
+        behaelt seine gewaehlte Ansicht (Pan/Zoom bleiben moeglich)."""
+
+        if self.iface is None:
+            return
+
+        skalierung = ausdehnung.get("skalierung", 1.0)
+        rand = 0.1 * skalierung
+        rechteck = QgsRectangle(
+            ausdehnung["rxmin"]
+            - OFFSET_LINKS * skalierung - rand,
+            ausdehnung["rymin"]
+            - OFFSET_UNTEN * skalierung - rand,
+            ausdehnung["rxmax"] + rand,
+            ausdehnung["rymax"] + rand
+        )
+        self.iface.mapCanvas().setExtent(rechteck)
+        self.iface.mapCanvas().refresh()
 
     def meldung_zeigen(self, ausdehnung, parameter):
 
@@ -1167,7 +1209,7 @@ class ProfilKoordinatensystem:
         )
 
         QMessageBox.information(
-            None,
+            hauptfenster(),
             "ProfilKoordinatensystem " + self.VERSION,
             msg
         )
@@ -1184,6 +1226,7 @@ class ProfilKoordinatensystem:
         ausdehnung.pop("sichtbar", None)
 
         self.zeichnen(ausdehnung, parameter, gruppen_name)
+        self.einmal_zoomen(ausdehnung)
 
         ausdehnung = self.nachjustage_anbieten(
             ausdehnung, parameter, gruppen_name
