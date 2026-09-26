@@ -1,4 +1,4 @@
-"""ProfilKoordinatensystem-Plugin (v2.2)
+"""ProfilKoordinatensystem-Plugin (v2.3)
 
 Zeichnet automatisch ein Koordinatenraster (Achsen, Ticks, Sub-Ticks,
 Kreuzraster, Beschriftungen) fuer Profile.
@@ -9,6 +9,8 @@ eines Profils: automatische Platzierung auf der sichtbaren Ausdehnung
 cm-Pfeilen oder absoluten Grenzwerten - jede Aenderung zeichnet das
 Raster sofort neu.
 """
+
+import math
 
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
@@ -38,6 +40,7 @@ from qgis.core import (
     QgsRectangle,
     QgsWkbTypes,
     QgsField,
+    QgsLabelingEngineSettings,
     QgsPalLayerSettings,
     QgsVectorLayerSimpleLabeling,
     QgsTextFormat,
@@ -558,12 +561,17 @@ class RasterZeichner:
         )
         provider = layer.dataProvider()
 
+        x_start = self.startwert_x()
+        y_start = self.startwert_y()
+        x_links = min(self.xmin, x_start)
+        y_unten = min(self.ymin, y_start)
+
         for typ, p1, p2 in [
             ("X-Achse",
-             QgsPointXY(self.xmin, self.ymin),
+             QgsPointXY(x_links, self.ymin),
              QgsPointXY(self.xmax, self.ymin)),
             ("Y-Achse",
-             QgsPointXY(self.xmin, self.ymin),
+             QgsPointXY(self.xmin, y_unten),
              QgsPointXY(self.xmin, self.ymax))
         ]:
             feat = QgsFeature(layer.fields())
@@ -698,18 +706,13 @@ class RasterZeichner:
     def startwert_x(self):
         if self.xmin <= 0:
             return 0
-        return round(self.xmin / self.x_step) * self.x_step
+        return math.floor(self.xmin / self.x_step + 1e-6) * self.x_step
 
     def startwert_y(self):
 
         rymin = self.ymin + OFFSET_UNTEN * self.skalierung
 
-        start = round(rymin / self.y_step) * self.y_step
-
-        if (start - rymin) > self.y_step / 2:
-            start -= self.y_step
-
-        return start
+        return math.floor(rymin / self.y_step + 1e-6) * self.y_step
 
     @staticmethod
     def text_format(groesse_m, fett=False):
@@ -741,6 +744,9 @@ class RasterZeichner:
         settings.distInMapUnits = False
         settings.allowUpsideDown = False
         settings.duplicateLabels = False
+
+        engine = QgsProject.instance().labelingEngineSettings()
+        engine.setFlag(QgsLabelingEngineSettings.DrawAllLabels, True)
 
         return settings
 
@@ -846,7 +852,7 @@ class RasterZeichner:
         feat["TEXT"] = "Meter"
         feat["ROTATION"] = 0
         feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(
-            self.xmax + self.label_abstand,
+            self.xmax + self.label_abstand * 2.5,
             self.ymin - self.label_abstand / 2
         )))
         provider.addFeature(feat)
@@ -1092,7 +1098,7 @@ class RasterNachjustageDialog:
 class ProfilKoordinatensystem:
     """Steuerklasse: fuehrt alle Schritte des Zeichnens aus."""
 
-    VERSION = "V2_2"
+    VERSION = "V2_3"
 
     def __init__(self, iface=None):
         self.iface = iface
@@ -1161,7 +1167,7 @@ class ProfilKoordinatensystem:
 
         return achsen
 
-    def einmal_zoomen(self, ausdehnung):
+    def einmal_zoomen(self, ausdehnung, achsen=None):
         """Zoomt EINMAL auf das komplette Koordinatenraster (inklusive
         Achsen-Offsets), damit das Profil mit Beschriftung sichtbar ist.
         Nicht bei jedem Neuzeichnen (Live-Nachjustage) - der Nutzer
@@ -1180,6 +1186,9 @@ class ProfilKoordinatensystem:
             ausdehnung["rxmax"] + rand,
             ausdehnung["rymax"] + rand
         )
+        if achsen is not None:
+            rechteck.combineExtentWith(achsen.extent())
+
         self.iface.mapCanvas().setExtent(rechteck)
         self.iface.mapCanvas().refresh()
 
@@ -1225,8 +1234,8 @@ class ProfilKoordinatensystem:
         )
         ausdehnung.pop("sichtbar", None)
 
-        self.zeichnen(ausdehnung, parameter, gruppen_name)
-        self.einmal_zoomen(ausdehnung)
+        achsen = self.zeichnen(ausdehnung, parameter, gruppen_name)
+        self.einmal_zoomen(ausdehnung, achsen)
 
         ausdehnung = self.nachjustage_anbieten(
             ausdehnung, parameter, gruppen_name
