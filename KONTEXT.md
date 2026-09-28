@@ -27,7 +27,7 @@
 
 - v2.3.4 gemergt (PR #30), Nutzer-Test: X-Achse ok, aber Y-Achse hatte Luecke zwischen Achsfuss (z.B. 109,70) und erstem Haupt-Tick (110,00) - Haupt- UND Sub-Ticks begannen erst beim Haupt-Grid, die ersten 30 cm Achse waren ohne jeden Tick ("sieht mistig aus").
 - v2.3.5 umgesetzt: Sub-Ticks X/Y bekommen eigene Schleifen ab eigenem Startwert (startwert_x_sub/startwert_y_sub: ceil auf Sub-Tick-Intervall ab Achsfuss). Sub-Ticks fuellen die Luecke bis zum ersten Haupt-Tick, Positionen die exakt auf einem Haupt-Tick liegen werden uebersprungen (keine Doppel-Ticks). Haupt-Ticks (und Beschriftung) bleiben am vollen/ halben Meter-Raster wie gefordert.
-- Offen: Nutzer testet v2.3.5 mit seinem 109,70er-Profil und Grenzfaellen (Achsfuss exakt auf Sub- oder Haupt-Gridwert).
+- **ABGESCHLOSSEN (Nutzer-bestätigt):** v2.3.5 gemergt (PR #31) und vom Nutzer getestet - "Jetzt ist es perfekt. Finally." Achsen-/Tick-Thema damit abgeschlossen. Endgueltiges Verhalten: (1) Geschlossenes Achsenkreuz bei xmin/ymin, keine Achse ragt darueber hinaus. (2) Haupt-Ticks/ Beschriftung am voreingestellten Meter-Raster (ceil ab Achsfuss). (3) Sub-Ticks fuellen dicht ab Achsfuss (eigenes Intervall, kein Doppel-Tick auf Haupt-Positionen). Nicht wieder anfassen, solange der Nutzer nichts Neues meldet.
 
 ## Gelernte Lektionen (Raster-Plugin)
 
