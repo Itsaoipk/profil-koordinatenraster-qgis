@@ -1044,6 +1044,14 @@ class RasterNachjustageDialog:
 
         layout.addLayout(werte_grid)
 
+        hinweis_x = QLabel(dialog)
+        hinweis_y = QLabel(dialog)
+        for hinweis in (hinweis_x, hinweis_y):
+            hinweis.setStyleSheet("color: gray;")
+            hinweis.setWordWrap(True)
+        layout.addWidget(hinweis_x)
+        layout.addWidget(hinweis_y)
+
         button = QDialogButtonBox(
             QDialogButtonBox.Ok | QDialogButtonBox.Cancel,
             parent=dialog
@@ -1054,6 +1062,20 @@ class RasterNachjustageDialog:
 
         dialog.resize(380, 420)
 
+        def achsfuss_hinweise_aktualisieren():
+
+            skalierung = ausdehnung["skalierung"]
+            fuss_x = felder["rxmin"].value() - OFFSET_LINKS * skalierung
+            fuss_y = felder["rymin"].value() - OFFSET_UNTEN * skalierung
+            hinweis_x.setText(
+                f"Achsfuss X: {fuss_x:.2f} m "
+                "(hier beginnen X-Achse und Ticks)"
+            )
+            hinweis_y.setText(
+                f"Achsfuss Y: {fuss_y:.2f} m "
+                "(hier beginnen Y-Achse und Ticks)"
+            )
+
         def neu_zeichnen():
 
             aktuell = dict(ausdehnung)
@@ -1062,6 +1084,8 @@ class RasterNachjustageDialog:
             aktuell["rymin"] = felder["rymin"].value()
             aktuell["rymax"] = felder["rymax"].value()
 
+            achsfuss_hinweise_aktualisieren()
+
             if (
                 aktuell["rxmin"] >= aktuell["rxmax"]
                 or aktuell["rymin"] >= aktuell["rymax"]
@@ -1069,6 +1093,8 @@ class RasterNachjustageDialog:
                 return
 
             zeichnen_callback(aktuell)
+
+        achsfuss_hinweise_aktualisieren()
 
         for feld in felder.values():
             feld.valueChanged.connect(lambda _: neu_zeichnen())

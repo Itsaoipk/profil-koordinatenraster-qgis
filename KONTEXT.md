@@ -29,6 +29,12 @@
 - v2.3.5 umgesetzt: Sub-Ticks X/Y bekommen eigene Schleifen ab eigenem Startwert (startwert_x_sub/startwert_y_sub: ceil auf Sub-Tick-Intervall ab Achsfuss). Sub-Ticks fuellen die Luecke bis zum ersten Haupt-Tick, Positionen die exakt auf einem Haupt-Tick liegen werden uebersprungen (keine Doppel-Ticks). Haupt-Ticks (und Beschriftung) bleiben am vollen/ halben Meter-Raster wie gefordert.
 - **ABGESCHLOSSEN (Nutzer-bestätigt):** v2.3.5 gemergt (PR #31) und vom Nutzer getestet - "Jetzt ist es perfekt. Finally." Achsen-/Tick-Thema damit abgeschlossen. Endgueltiges Verhalten: (1) Geschlossenes Achsenkreuz bei xmin/ymin, keine Achse ragt darueber hinaus. (2) Haupt-Ticks/ Beschriftung am voreingestellten Meter-Raster (ceil ab Achsfuss). (3) Sub-Ticks fuellen dicht ab Achsfuss (eigenes Intervall, kein Doppel-Tick auf Haupt-Positionen). Nicht wieder anfassen, solange der Nutzer nichts Neues meldet.
 
+## Stand (v2.3.6 umgesetzt)
+
+- Nutzer-Frage: Dialog "Koordinatenraster anpassen" zeigt Y-Min = Profilgrund (z.B. 109,80), Ticks stehen aber ~105,x - kein Bug: Achsfuss liegt bewusst 0,35 x Skalierung unter dem Profilgrund (OFFSET_UNTEN), Skalierung waechst mit Profilgroesse, daher mehrere Meter Differenz. Nutzer wollte nur Kosmetik am Dialog, Achsen-Logik unberuehrt.
+- v2.3.6: Anpassen-Dialog zeigt unter den Ausdehnungsfeldern zwei graue Hinweiszeilen "Achsfuss X: ... m" / "Achsfuss Y: ... m (hier beginnen Achse und Ticks)" - live mitgerechnet bei Pfeil-Buttons und Spin-Feldern, Formel identisch zur Zeichen-Logik (rxmin - OFFSET_LINKS*skalierung bzw. rymin - OFFSET_UNTEN*skalierung).
+- Offen: Nutzer prueft Dialog-Optik nach ZIP-Install.
+
 ## Gelernte Lektionen (Raster-Plugin)
 
 1. **QGIS 3.44 kennt QgsLabelingEngineSettings.DrawAllLabels NICHT** (weder Klassenattribut noch Flag.DrawAllLabels) - Engine-Flags komplett vermeiden; Label-Konflikte ueber Positionierung loesen (Meter-Titel sitzt 2,5x label_abstand rechts der X-Achse).
