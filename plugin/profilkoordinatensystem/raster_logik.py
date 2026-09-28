@@ -604,12 +604,17 @@ class RasterZeichner:
             ]))
             provider.addFeature(feat)
 
-            if self.sub_tick_x > 0:
-                sub_x = x + self.sub_tick_x
-                while (
-                    sub_x < x + self.x_step - 0.000001
-                    and sub_x <= self.xmax
-                ):
+            x += self.x_step
+
+        if self.sub_tick_x > 0:
+            sub_x = self.startwert_x_sub()
+            while sub_x <= self.xmax:
+
+                ist_haupt = (
+                    abs(sub_x / self.x_step - round(sub_x / self.x_step))
+                    < 0.000001
+                )
+                if not ist_haupt:
                     sub_feat = QgsFeature(layer.fields())
                     sub_feat["Typ"] = "Sub-Tick X"
                     sub_feat["Laenge"] = SUB_TICK
@@ -618,8 +623,7 @@ class RasterZeichner:
                         QgsPointXY(sub_x, self.ymin - self.sub_tick)
                     ]))
                     provider.addFeature(sub_feat)
-                    sub_x += self.sub_tick_x
-            x += self.x_step
+                sub_x += self.sub_tick_x
 
         y = y_start
         while y <= self.ymax:
@@ -633,12 +637,17 @@ class RasterZeichner:
             ]))
             provider.addFeature(feat)
 
-            if self.sub_tick_y > 0:
-                sub_y = y + self.sub_tick_y
-                while (
-                    sub_y < y + self.y_step - 0.000001
-                    and sub_y <= self.ymax
-                ):
+            y += self.y_step
+
+        if self.sub_tick_y > 0:
+            sub_y = self.startwert_y_sub()
+            while sub_y <= self.ymax:
+
+                ist_haupt = (
+                    abs(sub_y / self.y_step - round(sub_y / self.y_step))
+                    < 0.000001
+                )
+                if not ist_haupt:
                     sub_feat = QgsFeature(layer.fields())
                     sub_feat["Typ"] = "Sub-Tick Y"
                     sub_feat["Laenge"] = SUB_TICK
@@ -647,8 +656,7 @@ class RasterZeichner:
                         QgsPointXY(self.xmin - self.sub_tick, sub_y)
                     ]))
                     provider.addFeature(sub_feat)
-                    sub_y += self.sub_tick_y
-            y += self.y_step
+                sub_y += self.sub_tick_y
 
         layer.updateExtents()
         self.linien_styling(layer)
@@ -705,6 +713,15 @@ class RasterZeichner:
     def startwert_y(self):
 
         return math.ceil(self.ymin / self.y_step - 1e-6) * self.y_step
+
+    def startwert_x_sub(self):
+        if self.xmin <= 0:
+            return 0
+        return math.ceil(self.xmin / self.sub_tick_x - 1e-6) * self.sub_tick_x
+
+    def startwert_y_sub(self):
+
+        return math.ceil(self.ymin / self.sub_tick_y - 1e-6) * self.sub_tick_y
 
     @staticmethod
     def text_format(groesse_m, fett=False):
