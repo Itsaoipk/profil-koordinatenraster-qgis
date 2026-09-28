@@ -23,11 +23,11 @@
 2. Ticks/Sub-Ticks werden immer nach den voreingestellten Intervallen angezeigt - aber NIE frei schwebend ohne Achse ("in der Luft").
 3. Beschriftung wie bisher.
 
-## Stand (v2.3.4 umgesetzt)
+## Stand (v2.3.5 umgesetzt)
 
-- v2.3.4 ist umgesetzt: startwert_x/startwert_y runden mit **ceil** auf den ersten Gridwert >= Achsfuss (xmin bzw. ymin direkt, nicht mehr Profilgrund + OFFSET_UNTEN). Kein Tick/Kreuz haengt mehr unterm Achsenkreuz, das Achsenkreuz bleibt geschlossen. Version in metadata.txt auf 2.3.4 gebumpt, README-Changelog ergaenzt.
-- Offen: Nutzer testet den Grenzfall (Achsfuss exakt auf Gridwert - via 1e-6-Toleranz abgefangen) und das alte v2.3-Szenario (Profilgrund in unterer Haelfte eines Rasterschritts).
-- Nachjustage-Test: Grenzfall ausprobieren, wo der Achsfuss exakt auf einem Gridwert liegt.
+- v2.3.4 gemergt (PR #30), Nutzer-Test: X-Achse ok, aber Y-Achse hatte Luecke zwischen Achsfuss (z.B. 109,70) und erstem Haupt-Tick (110,00) - Haupt- UND Sub-Ticks begannen erst beim Haupt-Grid, die ersten 30 cm Achse waren ohne jeden Tick ("sieht mistig aus").
+- v2.3.5 umgesetzt: Sub-Ticks X/Y bekommen eigene Schleifen ab eigenem Startwert (startwert_x_sub/startwert_y_sub: ceil auf Sub-Tick-Intervall ab Achsfuss). Sub-Ticks fuellen die Luecke bis zum ersten Haupt-Tick, Positionen die exakt auf einem Haupt-Tick liegen werden uebersprungen (keine Doppel-Ticks). Haupt-Ticks (und Beschriftung) bleiben am vollen/ halben Meter-Raster wie gefordert.
+- Offen: Nutzer testet v2.3.5 mit seinem 109,70er-Profil und Grenzfaellen (Achsfuss exakt auf Sub- oder Haupt-Gridwert).
 
 ## Gelernte Lektionen (Raster-Plugin)
 
