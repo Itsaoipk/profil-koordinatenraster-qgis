@@ -46,3 +46,8 @@
 2. Screenshots des Nutzers landen in Testdaten/Screenshots/ (Upload im Browser, "Commit changes" nicht vergessen - sonst ist alles weg).
 3. Nutzer merged schnell: PR-Beschreibung so schreiben, dass sie auch als alleinige Doku taugt; Versionsnummer immer im Titel.
 4. QPixmap/Screenshots kann ich nicht direkt "ansehen" - Pixelstruktur programmatisch vermessen + Dateiname + Nutzer-Beschreibung ist der Weg.
+
+## Stand (v2.4.0 umgesetzt)
+
+- v2.4.0: LAD-Konformitaet nach Richtlinien-Kap. 5.4.4/5.4.5: zweite Hoehenleiste rechts (Y-Achse + Ticks + Beschriftung, Checkbox im Raster-Dialog, Standard an) und LAD-Maßstabs-Voreinstellung (1:10/1:20/1:50/frei) als Dropdown, das Rahmen-/Tick-Intervalle automatisch setzt.
+- Offen: Nutzer testet v2.4.0 (rechte Leiste sichtbar? Ticks/Beschriftung spiegelsymmetrisch? LAD-Voreinstellungen plausibel?). Danach naechster Backlog-Schritt: Layout-Vorlage .qpt mit Zeichnungskopf nach 5.4.4-Maßen + PDF/A-2-Export.

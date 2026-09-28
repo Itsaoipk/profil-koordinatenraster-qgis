@@ -14,6 +14,7 @@ import math
 
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDoubleSpinBox,
     QGridLayout,
     QPushButton,
@@ -161,6 +162,39 @@ class RasterParameterDialog:
         spin_sub_y.setSuffix(" m")
         layout.addWidget(spin_sub_y)
 
+        layout.addWidget(QLabel("LAD-Maßstabs-Voreinstellung (Ba-Wü):"))
+
+        lad_auswahl = QComboBox(dialog)
+        lad_auswahl.addItems([
+            "1:10  (Rahmen 1 m, Höhen 0,10 m)",
+            "1:20  (Rahmen 1 m, Höhen 0,20 m)",
+            "1:50  (Rahmen 2 m, Höhen 0,50 m)",
+            "frei (eigene Werte behalten)"
+        ])
+        layout.addWidget(lad_auswahl)
+
+        def lad_anwenden(index):
+            werte = [
+                (1.0, 0.10, 0.10, 0.05),
+                (1.0, 0.20, 0.20, 0.10),
+                (2.0, 0.50, 0.50, 0.10),
+                None
+            ][index]
+            if werte is None:
+                return
+            spin_x.setValue(werte[0])
+            spin_sub_x.setValue(werte[1])
+            spin_y.setValue(werte[2])
+            spin_sub_y.setValue(werte[3])
+
+        lad_auswahl.currentIndexChanged.connect(lad_anwenden)
+
+        check_y_rechts = QCheckBox(
+            "Zweite Höhenleiste rechts (LAD 5.4.5)", dialog
+        )
+        check_y_rechts.setChecked(True)
+        layout.addWidget(check_y_rechts)
+
         button = QDialogButtonBox(
             QDialogButtonBox.Ok | QDialogButtonBox.Cancel,
             parent=dialog
@@ -178,7 +212,8 @@ class RasterParameterDialog:
             spin_x.value(),
             spin_sub_x.value(),
             spin_y.value(),
-            spin_sub_y.value()
+            spin_sub_y.value(),
+            check_y_rechts.isChecked()
         )
 
     @staticmethod
@@ -513,6 +548,7 @@ class RasterZeichner:
         self.sub_tick_y = parameter["sub_tick_y"]
         self.kreuz_abstand_x = parameter["kreuz_abstand_x"]
         self.kreuz_abstand_y = parameter["kreuz_abstand_y"]
+        self.y_rechts = parameter.get("y_rechts", False)
 
         self.kreuz_groesse = KREUZ_GROESSE * self.skalierung
         self.label_abstand = 0.08 * self.skalierung
@@ -571,6 +607,15 @@ class RasterZeichner:
             feat = QgsFeature(layer.fields())
             feat["Typ"] = typ
             feat.setGeometry(QgsGeometry.fromPolylineXY([p1, p2]))
+            provider.addFeature(feat)
+
+        if self.y_rechts:
+            feat = QgsFeature(layer.fields())
+            feat["Typ"] = "Y-Achse rechts"
+            feat.setGeometry(QgsGeometry.fromPolylineXY([
+                QgsPointXY(self.xmax, self.ymin),
+                QgsPointXY(self.xmax, self.ymax)
+            ]))
             provider.addFeature(feat)
 
         layer.updateExtents()
@@ -658,12 +703,42 @@ class RasterZeichner:
                     provider.addFeature(sub_feat)
                 sub_y += self.sub_tick_y
 
+        if self.y_rechts:
+            y = y_start
+            while y <= self.ymax:
+
+                feat = QgsFeature(layer.fields())
+                feat["Typ"] = "Haupt-Tick Y rechts"
+                feat["Laenge"] = TICK
+                feat.setGeometry(QgsGeometry.fromPolylineXY([
+                    QgsPointXY(self.xmax, y),
+                    QgsPointXY(self.xmax + self.tick, y)
+                ]))
+                provider.addFeature(feat)
+                y += self.y_step
+
+            sub_y = self.startwert_y_sub()
+            while sub_y <= self.ymax:
+
+                ist_haupt = (
+                    abs(sub_y / self.y_step - round(sub_y / self.y_step))
+                    < 0.000001
+                )
+                if not ist_haupt:
+                    sub_feat = QgsFeature(layer.fields())
+                    sub_feat["Typ"] = "Sub-Tick Y rechts"
+                    sub_feat["Laenge"] = SUB_TICK
+                    sub_feat.setGeometry(QgsGeometry.fromPolylineXY([
+                        QgsPointXY(self.xmax, sub_y),
+                        QgsPointXY(self.xmax + self.sub_tick, sub_y)
+                    ]))
+                    provider.addFeature(sub_feat)
+                sub_y += self.sub_tick_y
+
         layer.updateExtents()
         self.linien_styling(layer)
 
         return layer
-
-    def kreuze_layer(self):
 
         layer = self.layer_anlegen(
             "LineString", "Kreuze",
@@ -830,6 +905,41 @@ class RasterZeichner:
             y += self.y_step
 
         layer.updateExtents()
+
+        if self.y_rechts:
+
+            layer_rechts = self.layer_anlegen(
+                "Point", "Y_Beschriftung_rechts",
+                [
+                    QgsField("TEXT", QVariant.String),
+                    QgsField("Wert", QVariant.Double)
+                ]
+            )
+            provider_rechts = layer_rechts.dataProvider()
+
+            y = y_start
+            while y <= self.ymax:
+
+                feat = QgsFeature(layer_rechts.fields())
+                feat["TEXT"] = f"{y:.2f}"
+                feat["Wert"] = y
+                feat.setGeometry(QgsGeometry.fromPointXY(
+                    QgsPointXY(self.xmax, y)
+                ))
+                provider_rechts.addFeature(feat)
+                y += self.y_step
+
+            layer_rechts.updateExtents()
+
+            settings = self.label_settings(
+                self.text_format(SCHRIFTGROESSE_KOORDINATEN_M),
+                QgsPalLayerSettings.QuadrantRight
+            )
+            settings.xOffset = -mm_nach_m(VERSATZ_Y[0])
+            settings.yOffset = mm_nach_m(VERSATZ_Y[1])
+            settings.offsetUnits = QgsUnitTypes.RenderMapUnits
+
+            self.labeling_aktivieren(layer_rechts, settings)
 
         settings = self.label_settings(
             self.text_format(SCHRIFTGROESSE_KOORDINATEN_M),
@@ -1153,7 +1263,7 @@ class ProfilKoordinatensystem:
 
     def parameter_lesen(self):
 
-        x_step, sub_tick_x, y_step, sub_tick_y = (
+        x_step, sub_tick_x, y_step, sub_tick_y, y_rechts = (
             RasterParameterDialog.abfragen()
         )
 
@@ -1176,7 +1286,8 @@ class ProfilKoordinatensystem:
             "y_step": y_step,
             "sub_tick_y": sub_tick_y,
             "kreuz_abstand_x": kreuz_abstand_x,
-            "kreuz_abstand_y": kreuz_abstand_y
+            "kreuz_abstand_y": kreuz_abstand_y,
+            "y_rechts": y_rechts
         }
 
     def zeichnen(self, ausdehnung, parameter, gruppen_name):
