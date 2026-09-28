@@ -75,3 +75,11 @@
 - v2.4.0 vom Nutzer getestet: zweite Hoehenleiste rechts klappt, Pläne "sehen jetzt sehr schoen aus". GeoPackage-Export-Problem des MultiLayerSaver gehoert in den anderen Chat (dort gemeldet).
 - v2.4.1: Optionale Rahmenlinie oben (Checkbox, Standard aus) – schliesst Rahmen zum Rechteck, gespiegelte X-Achse ohne Ticks/Beschriftung. Nutzer: Geschmackssache, kann, muss aber nicht.
 - Offen: Nutzer testet v2.4.1. PDF-Analyse der LAD-Beispielplaene (Propylaeum-Band 1614) wartet auf Nutzer-Upload (Repo-Upload zu gross, Alternativen kommuniziert: Seitenauszug/Screenshots/PDF-Eigenschaften).
+
+## Stand (30.09.2026 - Sitzung: Planerstellungssoftware + PIA-Tafelanalyse)
+- Deepdive Planerstellungssoftware (PR #43, docs/Planerstellungssoftware_LAD_BaWue.md): Bibbys "Paradigmenwechsel CAD->Open Source GIS" (2018), LAD setzt auf Survey2GIS+QGIS, liefert offizielle QGIS-Stilvorlagen+SVG im Downloadbereich. Grabungsfirmen (ArchaeoBW, fodilus u.a.): klassisch AutoCAD/ArchaeoCAD/TachyCAD, im Umbruch zu QGIS. ArchaeoCAD/TachyCAD haben KEINEN automatisierten Koordinatenraster-Befehl (erfassungs-zentriert) - unser Plugin ist Alleinstellungsmerkmal.
+- PIA-2-Tafelanalyse (PR #44, docs/PIA2_Tafelanalyse.md): Nutzer lieferte 4 Seiten aus dem Propylaeum-Band (Testdaten/Screenshots/Seiten aus +PROPYLAEUM_PIA+2.pdf). Buchsatz: InDesign 20.2 (Verlag). Tafel 24 (7 Profile) = reine Vektorgrafik -> Pläne aus CAD/GIS-Export. Vermessung Pr. 82 (M 1:30): X-Ticks 0,50 m exakt, Y 0,20er-Schritte, BEIDSEITIGE Hoehenleisten, Zahlen 1,76 mm, Vorgangsnummer auf Tafel. => v2.4.0 (zweite Hoehenleiste) vom LAD-Original bestaetigt.
+- Nutzerentscheid zur Beschriftung: bold/Groesse/Anzeige NICHT automatisieren - das stellt man je Layout in QGIS ein (Chefsache im Layout). Nur Defaults duerfen sich aendern, wenn dauerhaft unpassend.
+- Backlog (neu, priorisiert): Vorgangsnummer-Feld im Raster-Dialog; Schriftgroessen-Option "Publikation" (1,76 mm); Tafel-Layout .qpt (mehrere Profile pro Blatt); LAD-Voreinstellungen evtl. um 1:30/1:60 ergaenzen; LAD-QGIS-Stilvorlagen importieren.
+- v2.4.1 (Rahmenlinie oben, PR #42) vom Nutzer getestet: "Test ist super verlaufen" - abgenommen.
+- Naechste Sitzung: PR #43 + #44 mergen lassen (Nutzer), dann Backlog-Arbeit (Vorschlag: Vorgangsnummer-Feld zuerst).
