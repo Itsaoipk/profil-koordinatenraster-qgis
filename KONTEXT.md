@@ -35,6 +35,11 @@
 - v2.3.6: Anpassen-Dialog zeigt unter den Ausdehnungsfeldern zwei graue Hinweiszeilen "Achsfuss X: ... m" / "Achsfuss Y: ... m (hier beginnen Achse und Ticks)" - live mitgerechnet bei Pfeil-Buttons und Spin-Feldern, Formel identisch zur Zeichen-Logik (rxmin - OFFSET_LINKS*skalierung bzw. rymin - OFFSET_UNTEN*skalierung).
 - Offen: Nutzer prueft Dialog-Optik nach ZIP-Install.
 
+## Stand (v2.3.7 umgesetzt)
+
+- Nutzer-Frage: Button in der Toolbar oben statt nur Menueeintrag. Umgesetzt als v2.3.7: QAction bekommt QIcon (neues icon.svg im Plugin-Ordner, selbst erzeugt: Plan-Blatt mit Achsenkreuz, Haupt-/Sub-Ticks, brauner Archiv-Profil-Linie), addToolBarIcon + removeToolBarIcon in initGui/unload, Tooltip ergaenzt. metadata.txt: icon=icon.svg (Plugin-Symbol im Erweiterungs-Dialog). Menueeintrag bleibt parallel bestehen.
+- Offen: Nutzer prueft Toolbar-Button nach ZIP-Install (Icon sichtbar, Klick startet Zeichnen, Geister-Button-Check nach Plugin-Reload).
+
 ## Gelernte Lektionen (Raster-Plugin)
 
 1. **QGIS 3.44 kennt QgsLabelingEngineSettings.DrawAllLabels NICHT** (weder Klassenattribut noch Flag.DrawAllLabels) - Engine-Flags komplett vermeiden; Label-Konflikte ueber Positionierung loesen (Meter-Titel sitzt 2,5x label_abstand rechts der X-Achse).
