@@ -700,13 +700,11 @@ class RasterZeichner:
     def startwert_x(self):
         if self.xmin <= 0:
             return 0
-        return math.floor(self.xmin / self.x_step + 1e-6) * self.x_step
+        return math.ceil(self.xmin / self.x_step - 1e-6) * self.x_step
 
     def startwert_y(self):
 
-        rymin = self.ymin + OFFSET_UNTEN * self.skalierung
-
-        return math.floor(rymin / self.y_step + 1e-6) * self.y_step
+        return math.ceil(self.ymin / self.y_step - 1e-6) * self.y_step
 
     @staticmethod
     def text_format(groesse_m, fett=False):

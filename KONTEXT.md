@@ -23,9 +23,10 @@
 2. Ticks/Sub-Ticks werden immer nach den voreingestellten Intervallen angezeigt - aber NIE frei schwebend ohne Achse ("in der Luft").
 3. Beschriftung wie bisher.
 
-## Geplanter Fix v2.3.4 (morgen)
+## Stand (v2.3.4 umgesetzt)
 
-- startwert_x/startwert_y: **ceil statt floor** - der erste Tick liegt auf dem ersten Gridwert >= Achsfuss (xmin bzw. ymin). Damit haengt kein Tick mehr unterm Achsfuss, und weil der Achsfuss (OFFSET_UNTEN = 0.35 * Skalierung) unter dem Profilgrund liegt, liegt der erste Tick trotzdem noch auf oder unter dem Profilgrund - keine sichtbare Luecke am Grund, kein schwebender Tick, geschlossenes Achsenkreuz.
+- v2.3.4 ist umgesetzt: startwert_x/startwert_y runden mit **ceil** auf den ersten Gridwert >= Achsfuss (xmin bzw. ymin direkt, nicht mehr Profilgrund + OFFSET_UNTEN). Kein Tick/Kreuz haengt mehr unterm Achsenkreuz, das Achsenkreuz bleibt geschlossen. Version in metadata.txt auf 2.3.4 gebumpt, README-Changelog ergaenzt.
+- Offen: Nutzer testet den Grenzfall (Achsfuss exakt auf Gridwert - via 1e-6-Toleranz abgefangen) und das alte v2.3-Szenario (Profilgrund in unterer Haelfte eines Rasterschritts).
 - Nachjustage-Test: Grenzfall ausprobieren, wo der Achsfuss exakt auf einem Gridwert liegt.
 
 ## Gelernte Lektionen (Raster-Plugin)
