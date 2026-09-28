@@ -13,6 +13,8 @@ werden, ohne dieses Plugin zu aendern.
 """
 
 from qgis.PyQt.QtWidgets import QAction, QMessageBox
+from qgis.PyQt.QtGui import QIcon
+import os
 
 from .raster_logik import ProfilKoordinatensystem
 
@@ -25,9 +27,16 @@ class ProfilKoordinatensystemPlugin:
         self.logik = ProfilKoordinatensystem(iface)
 
     def initGui(self):
+        icon_pfad = os.path.join(
+            os.path.dirname(__file__), "icon.svg"
+        )
         self.aktion = QAction(
+            QIcon(icon_pfad),
             "Profil-Koordinatenraster zeichnen",
             self.iface.mainWindow()
+        )
+        self.aktion.setToolTip(
+            "Profil-Koordinatenraster zeichnen (Achsen, Ticks, Beschriftung)"
         )
         self.aktion.triggered.connect(self.starten)
 
@@ -35,6 +44,7 @@ class ProfilKoordinatensystemPlugin:
             "ProfilKoordinatensystem",
             self.aktion
         )
+        self.iface.addToolBarIcon(self.aktion)
 
     def unload(self):
         if self.aktion:
@@ -42,6 +52,7 @@ class ProfilKoordinatensystemPlugin:
                 "ProfilKoordinatensystem",
                 self.aktion
             )
+            self.iface.removeToolBarIcon(self.aktion)
             self.aktion = None
 
     def starten(self):
