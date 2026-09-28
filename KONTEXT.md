@@ -47,6 +47,24 @@
 3. Nutzer merged schnell: PR-Beschreibung so schreiben, dass sie auch als alleinige Doku taugt; Versionsnummer immer im Titel.
 4. QPixmap/Screenshots kann ich nicht direkt "ansehen" - Pixelstruktur programmatisch vermessen + Dateiname + Nutzer-Beschreibung ist der Weg.
 
+## Ideen-Backlog (vom Nutzer, 29.09. - ausserhalb des Chats geparkt)
+
+1. **Schwester-Plugin Flaechen-Koordinatenraster** - in metadata.txt bereits angekuendigt, Architektur (zweite Zeichner-Klasse ohne Plugin-Aenderung) dafuer vorbereitet.
+2. **Icon fuer Profil_Ortho_Import** (https://github.com/Itsaoipk/asbuilt-orthobild-import-qgis) - dann einheitliches Toolbar-Set aller drei Plugins.
+3. **Eigene Toolbar-Leiste** fuer die drei Plugins statt Standard-Leiste (Zehnzeiler, sieht professionell aus).
+
+## Analyse: TachyCAD & Co. (Nutzer-Frage 29.09.: "Haben wir uns umsonst Arbeit gemacht?")
+
+**Antwort: NEIN.** Die Recherche zeigt: Wir stehen mit unserem QGIS-Ansatz genau auf der Linie, die die Landesdenkmalpaegten einschlagen:
+
+- **TachyCAD/PhoToPlan** = AutoCAD-Applikationen (CAD-zentrierter Ansatz, kostenpflichtig, in Ba-Wu ueblich). Arbeiten mit Layern und Codierung - die Plandarstellung/ Beschriftung passiert dort im CAD.
+- **Tachy2GIS / Tachy2GIS_arch** (Landesamt Sachsen, FOSS): QGIS-Plugins fuer tachymetrische Grabungsdokumentation - genau unser Ökosystem. Und wichtig: Die offizielle Seite nennt unterstuetzte Features: "Unterstuetzung zur Erstellung von vertikalen **Profilplaenen in QGIS** (in Arbeit)". D.h. selbst das Profildokumentations-Plugin ist dort erst im Bau - wir sind bereits weiter, was das fertige Koordinatensystem fuer Profile angeht.
+- **SfM-Workflows** (Photoscan/Metashape + QGIS): Profilbilder werden georeferenziert und in QGIS abgezeichnet - hierfuer braucht man genau unser Koordinatenraster als Zeichenunterlage.
+
+**Abschaubares:** Workflow-Details von Tachy2GIS_arch (z.B. wie sie Profilplaene/ Layouts strukturieren, gdal-Bildbearbeitung, Layerkonventionen der Denkmalpaegten). Konkret geplant: Tachy2GIS_arch-Repo auf GitHub analysieren (oeffentlich), Layer-/Benennungskonventionen und Profil-Plan-Aufbau als Inspiration dokumentieren.
+
+**Fazit:** Kein Grusel - die eigene Loesung ist komplementaer: Tachy2GIS erfasst Befunde live an der Grabung, unsere Plugins liefern die zeichnerische Profildarstellung in QGIS (Raster, Achsen, Ticks, Beschriftung), die dort noch fehlt oder laesst sich direkt integrieren. Wertvolle Arbeit, kein Redundanz-Risiko.
+
 ## Stand (v2.4.0 umgesetzt)
 
 - v2.4.0: LAD-Konformitaet nach Richtlinien-Kap. 5.4.4/5.4.5: zweite Hoehenleiste rechts (Y-Achse + Ticks + Beschriftung, Checkbox im Raster-Dialog, Standard an) und LAD-Maßstabs-Voreinstellung (1:10/1:20/1:50/frei) als Dropdown, das Rahmen-/Tick-Intervalle automatisch setzt.
