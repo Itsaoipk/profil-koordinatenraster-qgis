@@ -69,3 +69,9 @@
 
 - v2.4.0: LAD-Konformitaet nach Richtlinien-Kap. 5.4.4/5.4.5: zweite Hoehenleiste rechts (Y-Achse + Ticks + Beschriftung, Checkbox im Raster-Dialog, Standard an) und LAD-Maßstabs-Voreinstellung (1:10/1:20/1:50/frei) als Dropdown, das Rahmen-/Tick-Intervalle automatisch setzt.
 - Offen: Nutzer testet v2.4.0 (rechte Leiste sichtbar? Ticks/Beschriftung spiegelsymmetrisch? LAD-Voreinstellungen plausibel?). Danach naechster Backlog-Schritt: Layout-Vorlage .qpt mit Zeichnungskopf nach 5.4.4-Maßen + PDF/A-2-Export.
+
+## Stand (v2.4.1 umgesetzt)
+
+- v2.4.0 vom Nutzer getestet: zweite Hoehenleiste rechts klappt, Pläne "sehen jetzt sehr schoen aus". GeoPackage-Export-Problem des MultiLayerSaver gehoert in den anderen Chat (dort gemeldet).
+- v2.4.1: Optionale Rahmenlinie oben (Checkbox, Standard aus) – schliesst Rahmen zum Rechteck, gespiegelte X-Achse ohne Ticks/Beschriftung. Nutzer: Geschmackssache, kann, muss aber nicht.
+- Offen: Nutzer testet v2.4.1. PDF-Analyse der LAD-Beispielplaene (Propylaeum-Band 1614) wartet auf Nutzer-Upload (Repo-Upload zu gross, Alternativen kommuniziert: Seitenauszug/Screenshots/PDF-Eigenschaften).

@@ -195,6 +195,12 @@ class RasterParameterDialog:
         check_y_rechts.setChecked(True)
         layout.addWidget(check_y_rechts)
 
+        check_rahmen_oben = QCheckBox(
+            "Rahmenlinie oben (Rahmen als Rechteck schliessen)", dialog
+        )
+        check_rahmen_oben.setChecked(False)
+        layout.addWidget(check_rahmen_oben)
+
         button = QDialogButtonBox(
             QDialogButtonBox.Ok | QDialogButtonBox.Cancel,
             parent=dialog
@@ -213,7 +219,8 @@ class RasterParameterDialog:
             spin_sub_x.value(),
             spin_y.value(),
             spin_sub_y.value(),
-            check_y_rechts.isChecked()
+            check_y_rechts.isChecked(),
+            check_rahmen_oben.isChecked()
         )
 
     @staticmethod
@@ -549,6 +556,7 @@ class RasterZeichner:
         self.kreuz_abstand_x = parameter["kreuz_abstand_x"]
         self.kreuz_abstand_y = parameter["kreuz_abstand_y"]
         self.y_rechts = parameter.get("y_rechts", False)
+        self.rahmen_oben = parameter.get("rahmen_oben", False)
 
         self.kreuz_groesse = KREUZ_GROESSE * self.skalierung
         self.label_abstand = 0.08 * self.skalierung
@@ -614,6 +622,15 @@ class RasterZeichner:
             feat["Typ"] = "Y-Achse rechts"
             feat.setGeometry(QgsGeometry.fromPolylineXY([
                 QgsPointXY(self.xmax, self.ymin),
+                QgsPointXY(self.xmax, self.ymax)
+            ]))
+            provider.addFeature(feat)
+
+        if self.rahmen_oben:
+            feat = QgsFeature(layer.fields())
+            feat["Typ"] = "Rahmenlinie oben"
+            feat.setGeometry(QgsGeometry.fromPolylineXY([
+                QgsPointXY(self.xmin, self.ymax),
                 QgsPointXY(self.xmax, self.ymax)
             ]))
             provider.addFeature(feat)
@@ -1265,7 +1282,7 @@ class ProfilKoordinatensystem:
 
     def parameter_lesen(self):
 
-        x_step, sub_tick_x, y_step, sub_tick_y, y_rechts = (
+        x_step, sub_tick_x, y_step, sub_tick_y, y_rechts, rahmen_oben = (
             RasterParameterDialog.abfragen()
         )
 
@@ -1289,7 +1306,8 @@ class ProfilKoordinatensystem:
             "sub_tick_y": sub_tick_y,
             "kreuz_abstand_x": kreuz_abstand_x,
             "kreuz_abstand_y": kreuz_abstand_y,
-            "y_rechts": y_rechts
+            "y_rechts": y_rechts,
+            "rahmen_oben": rahmen_oben
         }
 
     def zeichnen(self, ausdehnung, parameter, gruppen_name):
