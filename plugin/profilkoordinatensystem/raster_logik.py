@@ -740,6 +740,8 @@ class RasterZeichner:
 
         return layer
 
+    def kreuze_layer(self):
+
         layer = self.layer_anlegen(
             "LineString", "Kreuze",
             [QgsField("Typ", QVariant.String)]
