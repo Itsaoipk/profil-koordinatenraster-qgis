@@ -14,7 +14,6 @@ werden, ohne dieses Plugin zu aendern.
 
 from qgis.PyQt.QtWidgets import QAction, QMessageBox
 
-from .layer_speichern import temporaere_layer_speichern
 from .raster_logik import ProfilKoordinatensystem
 
 
@@ -23,7 +22,6 @@ class ProfilKoordinatensystemPlugin:
     def __init__(self, iface):
         self.iface = iface
         self.aktion = None
-        self.aktion_speichern = None
         self.logik = ProfilKoordinatensystem(iface)
 
     def initGui(self):
@@ -38,40 +36,17 @@ class ProfilKoordinatensystemPlugin:
             self.aktion
         )
 
-        self.aktion_speichern = QAction(
-            "Temporäre Layer als GeoPackage speichern",
-            self.iface.mainWindow()
-        )
-        self.aktion_speichern.triggered.connect(self.speichern)
-
-        self.iface.addPluginToMenu(
-            "ProfilKoordinatensystem",
-            self.aktion_speichern
-        )
-
     def unload(self):
-        for aktion in (self.aktion, self.aktion_speichern):
-            if aktion:
-                self.iface.removePluginMenu(
-                    "ProfilKoordinatensystem",
-                    aktion
-                )
-        self.aktion = None
-        self.aktion_speichern = None
+        if self.aktion:
+            self.iface.removePluginMenu(
+                "ProfilKoordinatensystem",
+                self.aktion
+            )
+            self.aktion = None
 
     def starten(self):
         try:
             self.logik.ausfuehren()
-        except Exception as fehler:
-            QMessageBox.critical(
-                None,
-                "ProfilKoordinatensystem",
-                str(fehler)
-            )
-
-    def speichern(self):
-        try:
-            temporaere_layer_speichern("ProfilKoordinatensystem")
         except Exception as fehler:
             QMessageBox.critical(
                 None,
