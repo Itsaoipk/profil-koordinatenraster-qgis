@@ -657,6 +657,10 @@ class RasterZeichner:
         x = x_start
         while x <= self.xmax:
 
+            if self.an_ecke(x, self.xmin) or self.an_ecke(x, self.xmax):
+                x += self.x_step
+                continue
+
             feat = QgsFeature(layer.fields())
             feat["Typ"] = "Haupt-Tick X"
             feat["Laenge"] = TICK
@@ -676,7 +680,10 @@ class RasterZeichner:
                     abs(sub_x / self.x_step - round(sub_x / self.x_step))
                     < 0.000001
                 )
-                if not ist_haupt:
+                if not ist_haupt and not (
+                    self.an_ecke(sub_x, self.xmin)
+                    or self.an_ecke(sub_x, self.xmax)
+                ):
                     sub_feat = QgsFeature(layer.fields())
                     sub_feat["Typ"] = "Sub-Tick X"
                     sub_feat["Laenge"] = SUB_TICK
@@ -689,6 +696,10 @@ class RasterZeichner:
 
         y = y_start
         while y <= self.ymax:
+
+            if self.an_ecke(y, self.ymin) or self.an_ecke(y, self.ymax):
+                y += self.y_step
+                continue
 
             feat = QgsFeature(layer.fields())
             feat["Typ"] = "Haupt-Tick Y"
@@ -709,7 +720,10 @@ class RasterZeichner:
                     abs(sub_y / self.y_step - round(sub_y / self.y_step))
                     < 0.000001
                 )
-                if not ist_haupt:
+                if not ist_haupt and not (
+                    self.an_ecke(sub_y, self.ymin)
+                    or self.an_ecke(sub_y, self.ymax)
+                ):
                     sub_feat = QgsFeature(layer.fields())
                     sub_feat["Typ"] = "Sub-Tick Y"
                     sub_feat["Laenge"] = SUB_TICK
@@ -723,6 +737,10 @@ class RasterZeichner:
         if self.y_rechts:
             y = y_start
             while y <= self.ymax:
+
+                if self.an_ecke(y, self.ymin) or self.an_ecke(y, self.ymax):
+                    y += self.y_step
+                    continue
 
                 feat = QgsFeature(layer.fields())
                 feat["Typ"] = "Haupt-Tick Y rechts"
@@ -741,7 +759,10 @@ class RasterZeichner:
                     abs(sub_y / self.y_step - round(sub_y / self.y_step))
                     < 0.000001
                 )
-                if not ist_haupt:
+                if not ist_haupt and not (
+                    self.an_ecke(sub_y, self.ymin)
+                    or self.an_ecke(sub_y, self.ymax)
+                ):
                     sub_feat = QgsFeature(layer.fields())
                     sub_feat["Typ"] = "Sub-Tick Y rechts"
                     sub_feat["Laenge"] = SUB_TICK
@@ -798,6 +819,10 @@ class RasterZeichner:
         layer.renderer().symbol().setWidth(KREUZ_STRICH)
 
         return layer
+
+    def an_ecke(self, wert, grenze):
+
+        return abs(wert - grenze) < 0.000001
 
     def startwert_x(self):
         if self.xmin <= 0:
