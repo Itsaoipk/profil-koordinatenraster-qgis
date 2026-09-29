@@ -83,3 +83,10 @@
 - Backlog (neu, priorisiert): Vorgangsnummer-Feld im Raster-Dialog; Schriftgroessen-Option "Publikation" (1,76 mm); Tafel-Layout .qpt (mehrere Profile pro Blatt); LAD-Voreinstellungen evtl. um 1:30/1:60 ergaenzen; LAD-QGIS-Stilvorlagen importieren.
 - v2.4.1 (Rahmenlinie oben, PR #42) vom Nutzer getestet: "Test ist super verlaufen" - abgenommen.
 - Naechste Sitzung: PR #43 + #44 mergen lassen (Nutzer), dann Backlog-Arbeit (Vorschlag: Vorgangsnummer-Feld zuerst).
+
+## Stand (29.09.2026 - Kosmetik-Sprint abgeschlossen)
+- v2.4.2 (PR #45, gemergt): Keine Ticks/Sub-Ticks auf den Rahmen-Ecken - sauberes Rechteck wie PIA-Beispiel. Neue Hilfsfunktion an_ecke(), reiner Anzeige-Filter in ticks_layer, startwert*-Logik unberuehrt.
+- v2.4.3 (PR #47, gemergt, vom Nutzer getestet: "alles getestet wunderbar"): X-Achsentitel ("Meter") mit Versatz VERSATZ_X_ACHSENTITEL = -4 mm naeher am Raster; beide Achsentitel nicht mehr fett und in Koordinaten-Schriftgroesse (2,5 mm). Darf justiert werden, wenn Nutzer andere Position wuenscht (Ein-Zeilen-Aenderung).
+- Lehre gelernt: Kosmetik-PRs erst NACH dem Merge des Vorgaenger-PRs auf aktuellem main aufbauen (alter #46 basierte auf main vor v2.4.2 und war CONFLICTING; geschlossen, durch #47 ersetzt). Beim Branch-Neuaufbau pruefen, dass Features des Vorgaengers wirklich enthalten sind (an_ecke-Check haette den Verlust von v2.4.2 beim Merge verhindert).
+- Nutzer-Entscheid (28.09.): bold/Schriftgroesse/Anzeige der Beschriftungen NICHT automatisieren - Chefsache im QGIS-Layout. Nur Defaults aendern, wenn dauerhaft unpassend.
+- Backlog (prio): Vorgangsnummer-Feld im Raster-Dialog; Schriftgroessen-Option "Publikation" (1,76 mm); Tafel-Layout .qpt; LAD-Voreinstellungen evtl. um 1:30/1:60; LAD-QGIS-Stilvorlagen importieren.
