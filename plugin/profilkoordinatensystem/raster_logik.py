@@ -102,6 +102,7 @@ SCHRIFTGROESSE_ACHSEN_M = (
 
 VERSATZ_X = (0.0, 2.0)
 VERSATZ_Y = (-2.0, 0.0)
+VERSATZ_X_ACHSENTITEL = (-4.0, 0.0)
 VERSATZ_Y_ACHSENTITEL = (-0.07, -0.07)
 
 KREUZ_GROESSE = 0.015
@@ -995,10 +996,11 @@ class RasterZeichner:
         layer.updateExtents()
 
         settings = self.label_settings(
-            self.text_format(SCHRIFTGROESSE_ACHSEN_M, fett=True)
+            self.text_format(SCHRIFTGROESSE_KOORDINATEN_M, fett=False)
         )
-        settings.xOffset = 0.0
-        settings.yOffset = 0.0
+        settings.xOffset = mm_nach_m(VERSATZ_X_ACHSENTITEL[0])
+        settings.yOffset = mm_nach_m(VERSATZ_X_ACHSENTITEL[1])
+        settings.offsetUnits = QgsUnitTypes.RenderMapUnits
 
         self.labeling_aktivieren(layer, settings)
 
@@ -1027,7 +1029,7 @@ class RasterZeichner:
         layer.updateExtents()
 
         settings = self.label_settings(
-            self.text_format(SCHRIFTGROESSE_ACHSEN_M, fett=True)
+            self.text_format(SCHRIFTGROESSE_KOORDINATEN_M, fett=False)
         )
         settings.xOffset = VERSATZ_Y_ACHSENTITEL[0]
         settings.yOffset = VERSATZ_Y_ACHSENTITEL[1]
