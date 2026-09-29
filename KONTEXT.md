@@ -90,3 +90,8 @@
 - Lehre gelernt: Kosmetik-PRs erst NACH dem Merge des Vorgaenger-PRs auf aktuellem main aufbauen (alter #46 basierte auf main vor v2.4.2 und war CONFLICTING; geschlossen, durch #47 ersetzt). Beim Branch-Neuaufbau pruefen, dass Features des Vorgaengers wirklich enthalten sind (an_ecke-Check haette den Verlust von v2.4.2 beim Merge verhindert).
 - Nutzer-Entscheid (28.09.): bold/Schriftgroesse/Anzeige der Beschriftungen NICHT automatisieren - Chefsache im QGIS-Layout. Nur Defaults aendern, wenn dauerhaft unpassend.
 - Backlog (prio): Vorgangsnummer-Feld im Raster-Dialog; Schriftgroessen-Option "Publikation" (1,76 mm); Tafel-Layout .qpt; LAD-Voreinstellungen evtl. um 1:30/1:60; LAD-QGIS-Stilvorlagen importieren.
+
+## Backlog-Zusatz (29.09. - Survey2GIS)
+- Survey2GIS (survey-tools.org, LAD Ba-Wue/CSGIS, Open Source): offizieller Uebersetzer Tachymeter->QGIS (Punkte/Linien/Polygone, 2D/3D, Parser-konfigurierbar, QGIS-Plugin "S2G DataProcessor" verfuegbar). Die bibbysche LAD-Pipeline: Tachymeter -> Survey2GIS -> QGIS -> ADAB.
+- Nutzer-Recherche-Ergebnis: ArchaeoBW (SfM + QGIS/Survey2GIS, Hagner-Workflow) und ArchaeoConnect (SfM + QGIS, Tuebinger Schule) arbeiten im GIS-Lager, nicht ArchaeoCAD.
+- Geparkte Ideen (bei Gelegenheit): (a) Doku "UDB-Weg zur LAD-Pipeline" (Installation Survey2GIS, Parser, Testgrabung, Anbindung ans Raster-Plugin); (b) Raster-Plugin langfristig an Survey2GIS-Ausgabe koppeln (Achsfuesse aus vermessenen Profilpunkten ableiten); (c) Firmen-Recherche ggf. als Nachtrag in docs/Planerstellungssoftware_LAD_BaWue.md dokumentieren.
