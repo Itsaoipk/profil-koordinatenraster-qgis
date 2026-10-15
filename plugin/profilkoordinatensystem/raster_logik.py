@@ -163,7 +163,16 @@ class RasterParameterDialog:
         spin_sub_y.setSuffix(" m")
         layout.addWidget(spin_sub_y)
 
-        layout.addWidget(QLabel("LAD-Maßstabs-Voreinstellung (Ba-Wü):"))
+        layout.addWidget(QLabel(
+            "LAD-Maßstabs-Voreinstellung (Ba-Wü):"
+        ))
+        layout.addWidget(QLabel(
+            "  Setzt NUR die Rahmen- und Tick-Intervalle nach LAD Ba-Wü "
+            "Kap. 5.4.4/5.4.5 - NICHT die Schriftgroesse. "
+            "  1:10 = Rahmen alle 1 m, Hoehen alle 0,10 m; "
+            "1:20 = Rahmen 1 m, Hoehen 0,20 m; "
+            "1:50 = Rahmen 2 m, Hoehen 0,50 m."
+        ))
 
         lad_auswahl = QComboBox(dialog)
         lad_auswahl.addItems([
@@ -929,7 +938,7 @@ class RasterZeichner:
     def y_beschriftung_layer(self):
 
         layer = self.layer_anlegen(
-            "Point", "Y_Beschriftung",
+            "Point", "Y_Beschriftung links",
             [
                 QgsField("TEXT", QVariant.String),
                 QgsField("Wert", QVariant.Double)
