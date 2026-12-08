@@ -559,6 +559,15 @@ class RasterZeichner:
         self.ymin = ausdehnung["rymin"] - OFFSET_UNTEN * self.skalierung
         self.ymax = ausdehnung["rymax"]
 
+        # Snap auf volle 0,1 m (X = Meter ab Profilanfang, Y = m NHN):
+        # alle Profile liegen danach auf derselben Hoehenachse, im
+        # ProfilTafellayout reicht dy=0 pro Zeile (Ticks/Beschriftungen
+        # sitzen eh auf dem y_step-Raster).
+        self.xmin = math.floor(self.xmin * 10.0) / 10.0
+        self.xmax = math.ceil(self.xmax * 10.0) / 10.0
+        self.ymin = math.floor(self.ymin * 10.0) / 10.0
+        self.ymax = math.ceil(self.ymax * 10.0) / 10.0
+
         self.x_step = parameter["x_step"]
         self.sub_tick_x = parameter["sub_tick_x"]
         self.y_step = parameter["y_step"]
@@ -1090,7 +1099,7 @@ class RasterNachjustageDialog:
         box.setWindowTitle("Koordinatenraster")
         box.setText("Das Koordinatenraster wurde gezeichnet.")
         box.setInformativeText("Passt die Platzierung so?")
-        btn_ok = box.addButton("Passt so", QMessageBox.AcceptRole)
+        btn_ok = box.addButton("OK", QMessageBox.AcceptRole)
         btn_anpassen = box.addButton("Anpassen", QMessageBox.ActionRole)
         box.exec_()
         return box.clickedButton() is btn_anpassen
