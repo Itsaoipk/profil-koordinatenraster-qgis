@@ -1185,8 +1185,8 @@ class RasterNachjustageDialog:
         aktionen = VersatzAktionen()
 
         def verschieben(dx, dy):
-            aktionen.delta_x = dx / 100.0
-            aktionen.delta_y = dy / 100.0
+            aktionen.delta_x = dx / 10.0
+            aktionen.delta_y = dy / 10.0
             aktionen.anwenden()
 
         auto_wiederholung(btn_links, lambda: verschieben(-1, 0))
@@ -1195,7 +1195,7 @@ class RasterNachjustageDialog:
         auto_wiederholung(btn_unten, lambda: verschieben(0, -1))
 
         layout.addWidget(QLabel(
-            "Ausdehnung [m] (absolut, 1-cm-Schritte):"
+            "Ausdehnung [m] (absolut, 0,1-m-Schritte wie Snap):"
         ))
 
         werte_grid = QGridLayout()
@@ -1208,9 +1208,9 @@ class RasterNachjustageDialog:
             ("rymax", "Y-Maximum")
         ]:
             feld = QDoubleSpinBox(dialog)
-            feld.setDecimals(3)
+            feld.setDecimals(1)
             feld.setRange(-1000000000.0, 1000000000.0)
-            feld.setSingleStep(0.01)
+            feld.setSingleStep(0.1)
             feld.setValue(ausdehnung[schluessel])
             werte_grid.addWidget(QLabel(titel + ":"), len(felder), 0)
             werte_grid.addWidget(feld, len(felder), 1)
