@@ -78,7 +78,7 @@ def hauptfenster():
 OFFSET_LINKS = 0.35
 OFFSET_UNTEN = 0.35
 
-KREUZ_STRICH = 0.15
+KREUZ_STRICH = 0.3
 TICK = 0.03
 SUB_TICK = TICK / 2
 
@@ -646,7 +646,7 @@ class RasterZeichner:
             provider.addFeature(feat)
 
         layer.updateExtents()
-        self.linien_styling(layer)
+        self.linien_styling(layer, breite_mm=0.3)
 
         return layer
 
@@ -804,6 +804,15 @@ class RasterZeichner:
             y = y_start
             while y <= self.ymax:
 
+                if (
+                    self.an_ecke(x, self.xmin)
+                    or self.an_ecke(x, self.xmax)
+                    or self.an_ecke(y, self.ymin)
+                    or self.an_ecke(y, self.ymax)
+                ):
+                    y += self.kreuz_abstand_y
+                    continue
+
                 feat = QgsFeature(layer.fields())
                 feat["Typ"] = "Kreuz horizontal"
                 feat.setGeometry(QgsGeometry.fromPolylineXY([
@@ -825,7 +834,7 @@ class RasterZeichner:
 
         layer.updateExtents()
 
-        layer.renderer().symbol().setColor(QColor(128, 128, 128))
+        layer.renderer().symbol().setColor(QColor(0, 0, 0))
         layer.renderer().symbol().setWidth(KREUZ_STRICH)
 
         return layer
