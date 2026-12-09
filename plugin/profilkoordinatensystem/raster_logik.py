@@ -82,7 +82,7 @@ KREUZ_STRICH = 0.3
 TICK = 0.03
 SUB_TICK = TICK / 2
 
-LINIEN_BREITE = 0.1
+LINIEN_BREITE = 0.3
 
 # Schriftgroessen: Referenz ist der Layout-Massstab 1:20 (DIN 6776/ISO 3098:
 # 2,5 mm Koordinatenwerte, 3,5 mm fett fuer Achsentitel auf dem Papier).
@@ -1087,22 +1087,11 @@ class RasterNachjustageDialog:
     """Live-Nachjustage des bereits gezeichneten Koordinatenrasters.
 
     Ablauf: Das Raster wird automatisch gezeichnet (wie immer). Danach
-    fragt ein Fenster 'Passt so oder anpassen?'. Bei 'Anpassen' oeffnet
-    sich ein Dialog mit cm-Versatz-Feldern (links/rechts/oben/unten)
-    und absoluten Grenzwerten (X-Min/Max, Y-Min/Max). Jede Aenderung
-    zeichnet das echte Koordinatenraster sofort neu - die Verschiebung
-    ist live am Raster sichtbar (Mikedrop-Feature)."""
-
-    @staticmethod
-    def frage():
-        box = QMessageBox(hauptfenster())
-        box.setWindowTitle("Koordinatenraster")
-        box.setText("Das Koordinatenraster wurde gezeichnet.")
-        box.setInformativeText("Passt die Platzierung so?")
-        btn_ok = box.addButton("OK", QMessageBox.AcceptRole)
-        btn_anpassen = box.addButton("Anpassen", QMessageBox.ActionRole)
-        box.exec_()
-        return box.clickedButton() is btn_anpassen
+    oeffnet sich direkt der Anpassungs-Dialog mit cm-Versatz-Feldern
+    (links/rechts/oben/unten) und absoluten Grenzwerten (X-Min/Max,
+    Y-Min/Max). Jede Aenderung zeichnet das echte Koordinatenraster
+    sofort neu - die Verschiebung ist live am Raster sichtbar
+    (Mikedrop-Feature)."""
 
     @staticmethod
     def nachjustieren(ausdehnung, zeichnen_callback):
@@ -1452,9 +1441,6 @@ class ProfilKoordinatensystem:
         self.meldung_zeigen(ausdehnung, parameter)
 
     def nachjustage_anbieten(self, ausdehnung, parameter, gruppen_name):
-
-        if not RasterNachjustageDialog.frage():
-            return ausdehnung
 
         return RasterNachjustageDialog.nachjustieren(
             ausdehnung,
