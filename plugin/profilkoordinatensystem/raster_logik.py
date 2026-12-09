@@ -559,15 +559,6 @@ class RasterZeichner:
         self.ymin = ausdehnung["rymin"] - OFFSET_UNTEN * self.skalierung
         self.ymax = ausdehnung["rymax"]
 
-        # Snap auf volle 0,1 m (X = Meter ab Profilanfang, Y = m NHN):
-        # alle Profile liegen danach auf derselben Hoehenachse, im
-        # ProfilTafellayout reicht dy=0 pro Zeile (Ticks/Beschriftungen
-        # sitzen eh auf dem y_step-Raster).
-        self.xmin = math.floor(self.xmin * 10.0) / 10.0
-        self.xmax = math.ceil(self.xmax * 10.0) / 10.0
-        self.ymin = math.floor(self.ymin * 10.0) / 10.0
-        self.ymax = math.ceil(self.ymax * 10.0) / 10.0
-
         self.x_step = parameter["x_step"]
         self.sub_tick_x = parameter["sub_tick_x"]
         self.y_step = parameter["y_step"]
@@ -1185,8 +1176,8 @@ class RasterNachjustageDialog:
         aktionen = VersatzAktionen()
 
         def verschieben(dx, dy):
-            aktionen.delta_x = dx / 10.0
-            aktionen.delta_y = dy / 10.0
+            aktionen.delta_x = dx / 100.0
+            aktionen.delta_y = dy / 100.0
             aktionen.anwenden()
 
         auto_wiederholung(btn_links, lambda: verschieben(-1, 0))
@@ -1195,7 +1186,7 @@ class RasterNachjustageDialog:
         auto_wiederholung(btn_unten, lambda: verschieben(0, -1))
 
         layout.addWidget(QLabel(
-            "Ausdehnung [m] (absolut, 0,1-m-Schritte wie Snap):"
+            "Ausdehnung [m] (absolut, 1-cm-Schritte):"
         ))
 
         werte_grid = QGridLayout()
@@ -1208,9 +1199,9 @@ class RasterNachjustageDialog:
             ("rymax", "Y-Maximum")
         ]:
             feld = QDoubleSpinBox(dialog)
-            feld.setDecimals(1)
+            feld.setDecimals(3)
             feld.setRange(-1000000000.0, 1000000000.0)
-            feld.setSingleStep(0.1)
+            feld.setSingleStep(0.01)
             feld.setValue(ausdehnung[schluessel])
             werte_grid.addWidget(QLabel(titel + ":"), len(felder), 0)
             werte_grid.addWidget(feld, len(felder), 1)
