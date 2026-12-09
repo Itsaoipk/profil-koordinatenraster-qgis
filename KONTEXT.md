@@ -95,3 +95,6 @@
 - Survey2GIS (survey-tools.org, LAD Ba-Wue/CSGIS, Open Source): offizieller Uebersetzer Tachymeter->QGIS (Punkte/Linien/Polygone, 2D/3D, Parser-konfigurierbar, QGIS-Plugin "S2G DataProcessor" verfuegbar). Die bibbysche LAD-Pipeline: Tachymeter -> Survey2GIS -> QGIS -> ADAB.
 - Nutzer-Recherche-Ergebnis: ArchaeoBW (SfM + QGIS/Survey2GIS, Hagner-Workflow) und ArchaeoConnect (SfM + QGIS, Tuebinger Schule) arbeiten im GIS-Lager, nicht ArchaeoCAD.
 - Geparkte Ideen (bei Gelegenheit): (a) Doku "UDB-Weg zur LAD-Pipeline" (Installation Survey2GIS, Parser, Testgrabung, Anbindung ans Raster-Plugin); (b) Raster-Plugin langfristig an Survey2GIS-Ausgabe koppeln (Achsfuesse aus vermessenen Profilpunkten ableiten); (c) Firmen-Recherche ggf. als Nachtrag in docs/Planerstellungssoftware_LAD_BaWue.md dokumentieren.
+
+## SESSION-REGEL (Dez 2026)
+- **Bei 404/Flag (z. B. GitHub-Repo/API ploetzlich 404 trotz PAT):** SESSION-HANDOVER in der KONTEXT.md DES JEWEILS ARBEITENDEN REPOS aktualisieren (Stand, offene Punkte, naechste Schritte) und eine NEUE Sitzung starten - nicht in der kaputten Sitzung weiterdebuggen. (Regel eingefuehrt in profil-tafellayout-qgis- via PR #29; hier in allen Repos gespiegelt, damit die neue Sitzung sie findet, egal in welchem Repo gearbeitet wird.)
