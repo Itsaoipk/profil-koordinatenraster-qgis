@@ -1200,17 +1200,17 @@ class RasterNachjustageDialog:
         auto_wiederholung(btn_unten, lambda: verschieben(0, -1))
 
         layout.addWidget(QLabel(
-            "Rahmen im Plan [m] (Achsfuss = linke/untere Kante, 1-cm-Schritte):"
+            "Rahmen im Plan (X in m, Y in m NHN; Achsfuss = linke/untere Kante, 1-cm-Schritte):"
         ))
 
         werte_grid = QGridLayout()
         felder = {}
 
         for schluessel, titel in [
-            ("rxmin", "Rahmen links (Achsfuss X)"),
-            ("rxmax", "Rahmen rechts (X-Max)"),
-            ("rymin", "Rahmen unten (Achsfuss Y)"),
-            ("rymax", "Rahmen oben (Y-Max)")
+            ("rxmin", "Rahmen links (Achsfuss X) [m]"),
+            ("rxmax", "Rahmen rechts (X-Max) [m]"),
+            ("rymin", "Rahmen unten (Achsfuss Y) [m NHN]"),
+            ("rymax", "Rahmen oben (Y-Max) [m NHN]")
         ]:
             feld = QDoubleSpinBox(dialog)
             feld.setDecimals(3)
