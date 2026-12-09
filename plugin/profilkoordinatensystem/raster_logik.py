@@ -1105,6 +1105,22 @@ class RasterNachjustageDialog:
             "rymax": ausdehnung["rymax"]
         }
 
+        skalierung = ausdehnung.get("skalierung", 1.0)
+
+        def to_frame(schluessel, wert):
+            if schluessel == "rxmin":
+                return wert - OFFSET_LINKS * skalierung
+            if schluessel == "rymin":
+                return wert - OFFSET_UNTEN * skalierung
+            return wert
+
+        def to_ausdehnung(schluessel, wert):
+            if schluessel == "rxmin":
+                return wert + OFFSET_LINKS * skalierung
+            if schluessel == "rymin":
+                return wert + OFFSET_UNTEN * skalierung
+            return wert
+
         dialog = QDialog(hauptfenster())
         dialog.setWindowTitle("Koordinatenraster anpassen")
 
@@ -1184,36 +1200,28 @@ class RasterNachjustageDialog:
         auto_wiederholung(btn_unten, lambda: verschieben(0, -1))
 
         layout.addWidget(QLabel(
-            "Ausdehnung [m] (absolut, 1-cm-Schritte):"
+            "Rahmen im Plan (X in m, Y in m NHN; Achsfuss = linke/untere Kante, 1-cm-Schritte):"
         ))
 
         werte_grid = QGridLayout()
         felder = {}
 
         for schluessel, titel in [
-            ("rxmin", "X-Minimum"),
-            ("rxmax", "X-Maximum"),
-            ("rymin", "Y-Minimum"),
-            ("rymax", "Y-Maximum")
+            ("rxmin", "Rahmen links (Achsfuss X) [m]"),
+            ("rxmax", "Rahmen rechts (X-Max) [m]"),
+            ("rymin", "Rahmen unten (Achsfuss Y) [m NHN]"),
+            ("rymax", "Rahmen oben (Y-Max) [m NHN]")
         ]:
             feld = QDoubleSpinBox(dialog)
             feld.setDecimals(3)
             feld.setRange(-1000000000.0, 1000000000.0)
             feld.setSingleStep(0.01)
-            feld.setValue(ausdehnung[schluessel])
+            feld.setValue(to_frame(schluessel, ausdehnung[schluessel]))
             werte_grid.addWidget(QLabel(titel + ":"), len(felder), 0)
             werte_grid.addWidget(feld, len(felder), 1)
             felder[schluessel] = feld
 
         layout.addLayout(werte_grid)
-
-        hinweis_x = QLabel(dialog)
-        hinweis_y = QLabel(dialog)
-        for hinweis in (hinweis_x, hinweis_y):
-            hinweis.setStyleSheet("color: gray;")
-            hinweis.setWordWrap(True)
-        layout.addWidget(hinweis_x)
-        layout.addWidget(hinweis_y)
 
         button = QDialogButtonBox(
             QDialogButtonBox.Ok | QDialogButtonBox.Cancel,
@@ -1225,29 +1233,13 @@ class RasterNachjustageDialog:
 
         dialog.resize(380, 420)
 
-        def achsfuss_hinweise_aktualisieren():
-
-            skalierung = ausdehnung["skalierung"]
-            fuss_x = felder["rxmin"].value() - OFFSET_LINKS * skalierung
-            fuss_y = felder["rymin"].value() - OFFSET_UNTEN * skalierung
-            hinweis_x.setText(
-                f"Achsfuss X: {fuss_x:.2f} m "
-                "(hier beginnen X-Achse und Ticks)"
-            )
-            hinweis_y.setText(
-                f"Achsfuss Y: {fuss_y:.2f} m "
-                "(hier beginnen Y-Achse und Ticks)"
-            )
-
         def neu_zeichnen():
 
             aktuell = dict(ausdehnung)
-            aktuell["rxmin"] = felder["rxmin"].value()
-            aktuell["rxmax"] = felder["rxmax"].value()
-            aktuell["rymin"] = felder["rymin"].value()
-            aktuell["rymax"] = felder["rymax"].value()
-
-            achsfuss_hinweise_aktualisieren()
+            for schluessel in felder:
+                aktuell[schluessel] = to_ausdehnung(
+                    schluessel, felder[schluessel].value()
+                )
 
             if (
                 aktuell["rxmin"] >= aktuell["rxmax"]
@@ -1256,8 +1248,6 @@ class RasterNachjustageDialog:
                 return
 
             zeichnen_callback(aktuell)
-
-        achsfuss_hinweise_aktualisieren()
 
         for feld in felder.values():
             feld.valueChanged.connect(lambda _: neu_zeichnen())
@@ -1275,13 +1265,13 @@ class RasterNachjustageDialog:
         schleife.exec_()
 
         ergebnis = dict(ausdehnung)
-        ergebnis["rxmin"] = felder["rxmin"].value()
-        ergebnis["rxmax"] = felder["rxmax"].value()
-        ergebnis["rymin"] = felder["rymin"].value()
-        ergebnis["rymax"] = felder["rymax"].value()
+        for schluessel in felder:
+            ergebnis[schluessel] = to_ausdehnung(
+                schluessel, felder[schluessel].value()
+            )
         if not dialog.ok:
             for schluessel, wert in basis.items():
-                felder[schluessel].setValue(wert)
+                felder[schluessel].setValue(to_frame(schluessel, wert))
             neu_zeichnen()
             ergebnis = dict(ausdehnung)
             for schluessel, wert in basis.items():
