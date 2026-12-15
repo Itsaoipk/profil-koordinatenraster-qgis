@@ -5,7 +5,7 @@ Menueeintrag unter Erweiterungen -> ProfilKoordinatensystem ->
 
 Ablauf: Orthobilder eines Profils auswaehlen (Checkboxen) ->
 Layergruppe benennen -> automatische Platzierung auf der sichtbaren
-Ausdehnung -> Live-Nachjustage (cm-Pfeile oder Grenzwerte).
+Ausdehnung -> Live-Nachjustage (Grenzwerte).
 
 Die Kernlogik liegt in raster_logik.py. Fuer einen kuenftigen
 Flaechen-Koordinatenraster kann eine zweite Zeichner-Klasse ergaenzt

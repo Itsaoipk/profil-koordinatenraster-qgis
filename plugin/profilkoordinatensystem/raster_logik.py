@@ -5,9 +5,8 @@ Kreuzraster, Beschriftungen) fuer Profile.
 
 Zeichnet ein Koordinatenraster fuer die ausgewaehlten Orthobilder
 eines Profils: automatische Platzierung auf der sichtbaren Ausdehnung
-(Bildumfang minus weisser Rand), danach Live-Nachjustage per
-cm-Pfeilen oder absoluten Grenzwerten - jede Aenderung zeichnet das
-Raster sofort neu.
+(Bildumfang minus weisser Rand), danach Live-Nachjustage ueber die
+absoluten Grenzwerte - jede Aenderung zeichnet das Raster sofort neu.
 """
 
 import math
@@ -17,7 +16,6 @@ from qgis.PyQt.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
     QGridLayout,
-    QPushButton,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -56,7 +54,6 @@ from qgis.PyQt.QtGui import (
 
 from qgis.PyQt.QtCore import (
     QEventLoop,
-    QTimer,
     Qt,
     QVariant
 )
@@ -1087,11 +1084,10 @@ class RasterNachjustageDialog:
     """Live-Nachjustage des bereits gezeichneten Koordinatenrasters.
 
     Ablauf: Das Raster wird automatisch gezeichnet (wie immer). Danach
-    oeffnet sich direkt der Anpassungs-Dialog mit cm-Versatz-Feldern
-    (links/rechts/oben/unten) und absoluten Grenzwerten (X-Min/Max,
-    Y-Min/Max). Jede Aenderung zeichnet das echte Koordinatenraster
-    sofort neu - die Verschiebung ist live am Raster sichtbar
-    (Mikedrop-Feature)."""
+    oeffnet sich direkt der Anpassungs-Dialog mit den absoluten
+    Grenzwerten (X-Min/Max, Y-Min/Max). Jede Aenderung zeichnet das
+    echte Koordinatenraster sofort neu - die Verschiebung ist live
+    am Raster sichtbar (Mikedrop-Feature)."""
 
     @staticmethod
     def nachjustieren(ausdehnung, zeichnen_callback):
@@ -1127,79 +1123,6 @@ class RasterNachjustageDialog:
         layout = QVBoxLayout(dialog)
 
         layout.addWidget(QLabel(
-            "Verschieben (1 Klick = 1 cm, gedrückt halten = wiederholt):"
-        ))
-
-        kreuz_grid = QGridLayout()
-
-        btn_oben = QPushButton("▲")
-        btn_oben.setToolTip("1 cm nach oben")
-        btn_unten = QPushButton("▼")
-        btn_unten.setToolTip("1 cm nach unten")
-        btn_links = QPushButton("◀")
-        btn_links.setToolTip("1 cm nach links")
-        btn_rechts = QPushButton("▶")
-        btn_rechts.setToolTip("1 cm nach rechts")
-
-        kreuz_grid.addWidget(btn_oben, 0, 1)
-        kreuz_grid.addWidget(btn_links, 1, 0)
-        kreuz_grid.addWidget(btn_rechts, 1, 2)
-        kreuz_grid.addWidget(btn_unten, 2, 1)
-
-        layout.addLayout(kreuz_grid)
-
-        def auto_wiederholung(button, callback):
-            timer = QTimer(dialog)
-            timer.setInterval(100)
-            timer.timeout.connect(callback)
-            state = {"gedrückt": False}
-
-            def pressed():
-                state["gedrückt"] = True
-                callback()
-                timer.start()
-
-            def released():
-                state["gedrückt"] = False
-                timer.stop()
-
-            button.pressed.connect(pressed)
-            button.released.connect(released)
-
-        class VersatzAktionen:
-            def __init__(self):
-                self.delta_x = 0.0
-                self.delta_y = 0.0
-
-            def anwenden(self):
-                if self.delta_x != 0:
-                    felder["rxmin"].setValue(
-                        felder["rxmin"].value() + self.delta_x
-                    )
-                    felder["rxmax"].setValue(
-                        felder["rxmax"].value() + self.delta_x
-                    )
-                if self.delta_y != 0:
-                    felder["rymin"].setValue(
-                        felder["rymin"].value() + self.delta_y
-                    )
-                    felder["rymax"].setValue(
-                        felder["rymax"].value() + self.delta_y
-                    )
-
-        aktionen = VersatzAktionen()
-
-        def verschieben(dx, dy):
-            aktionen.delta_x = dx / 100.0
-            aktionen.delta_y = dy / 100.0
-            aktionen.anwenden()
-
-        auto_wiederholung(btn_links, lambda: verschieben(-1, 0))
-        auto_wiederholung(btn_rechts, lambda: verschieben(1, 0))
-        auto_wiederholung(btn_oben, lambda: verschieben(0, 1))
-        auto_wiederholung(btn_unten, lambda: verschieben(0, -1))
-
-        layout.addWidget(QLabel(
             "Rahmen im Plan (X in m, Y in m NHN; Achsfuss = linke/untere Kante, 1-cm-Schritte):"
         ))
 
@@ -1231,7 +1154,7 @@ class RasterNachjustageDialog:
         button.rejected.connect(dialog.reject)
         layout.addWidget(button)
 
-        dialog.resize(380, 420)
+        dialog.resize(420, 240)
 
         def neu_zeichnen():
 
