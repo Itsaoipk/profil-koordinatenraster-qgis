@@ -1,13 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <!-- Koordinatensystem: gruene Kachel, weisser Rahmen, KOORD, Massstriche, Bogen -->
+  <!-- Koordinatensystem nach Vorlage: gruene Kachel, weisse Leiste oben,
+       Halbkreis-Schale, zwei Balken links, drei Saeulen unten -->
   <rect x="2" y="2" width="60" height="60" rx="12" fill="#4CAF50"/>
-  <rect x="8" y="8" width="48" height="48" rx="8" fill="none" stroke="#ffffff" stroke-width="2"/>
-  <!-- KOORD oben -->
-  <text x="32" y="23" font-family="Arial, sans-serif" font-size="11" font-weight="bold" letter-spacing="1" fill="#ffffff" text-anchor="middle">KOORD</text>
-  <!-- horizontale Massstriche links -->
-  <path d="M13 30 H19 M13 36 H22 M13 42 H19 M13 48 H22" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
-  <!-- Bogen in der Mitte (nach oben geoeffnet) -->
-  <path d="M25 41 Q32 49 39 41" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
-  <!-- vertikale Massstriche unten -->
-  <path d="M16 53 V47 M24 53 V49 M32 53 V46 M40 53 V49 M48 53 V47" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+  <!-- weisse Leiste oben (volle Breite) -->
+  <rect x="2" y="8" width="60" height="5" fill="#ffffff"/>
+  <!-- grosse weisse Schale (flache Oberkante, gewoelbt nach unten) -->
+  <path d="M20 20 A 12 12 0 0 0 44 20 Z" fill="#ffffff"/>
+  <!-- zwei kurze horizontale Balken mittig-links -->
+  <rect x="12" y="38" width="14" height="4" rx="1" fill="#ffffff"/>
+  <rect x="12" y="45" width="14" height="4" rx="1" fill="#ffffff"/>
+  <!-- drei vertikale Saeulen unten -->
+  <rect x="32" y="36" width="5" height="18" rx="1" fill="#ffffff"/>
+  <rect x="40" y="36" width="5" height="18" rx="1" fill="#ffffff"/>
+  <rect x="48" y="36" width="5" height="18" rx="1" fill="#ffffff"/>
 </svg>
